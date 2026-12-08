@@ -2,7 +2,20 @@ import sys
 import time
 
 from .TopologicalObject import TopologicalObject
-from .topology import MergeTreeFloat, vectorFloat
+from .topology import MergeTreeFloat, mapIntSetInt, vectorFloat
+
+
+def _edge_map(graph):
+    """Copies a graph's neighborhoods into the map type MergeTreeFloat expects.
+
+    nglpy 1.x returned a SWIG map that could be passed through directly, but
+    newer versions return a plain dict, which SWIG cannot bind to the
+    non-const reference MergeTreeFloat takes.
+    """
+    edges = mapIntSetInt()
+    for key, items in graph.full_graph().items():
+        edges[key] = tuple(items)
+    return edges
 
 
 class MergeTree(TopologicalObject):
@@ -120,7 +133,7 @@ class MergeTree(TopologicalObject):
             vectorFloat(self.Xnorm.flatten()),
             vectorFloat(self.Y),
             str(self.gradient),
-            self.graph.full_graph(),
+            _edge_map(self.graph),
             self.debug,
         )
 
@@ -149,7 +162,7 @@ class MergeTree(TopologicalObject):
             vectorFloat(contour_tree.Xnorm.flatten()),
             vectorFloat(Y),
             str(contour_tree.gradient),
-            contour_tree.graph.full_graph(),
+            _edge_map(contour_tree.graph),
             self.debug,
         )
         self._internal_build()
