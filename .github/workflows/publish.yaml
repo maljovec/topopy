@@ -51,6 +51,9 @@ jobs:
     needs: build_wheels
     name: Publish Wheels and Source Distribution
     runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -72,5 +75,4 @@ jobs:
       - name: Publish wheels to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
           packages-dir: wheelhouse/
