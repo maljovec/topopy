@@ -33,7 +33,7 @@ setup(
     + "approximate topological structures using a "
     + "neighborhood graph.",
     test_suite="topopy.tests",
-    python_requires=">=2.7, <4",
+    python_requires=">=3.10, <4",
     ext_modules=[
         Extension(
             "topopy._topology",

@@ -196,7 +196,6 @@ class ContourTree(TopologicalObject):
         N = len(self.Y)
         processed = np.zeros(N)
         for node in range(N):
-
             # We can short circuit this here, since some of the nodes
             # will be handled within the while loops below.
             if processed[node]:
