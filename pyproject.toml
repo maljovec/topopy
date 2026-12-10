@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=45", "setuptools_scm[toml]>=6.2", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core>=0.10", "nanobind>=2.0", "setuptools_scm[toml]>=6.2"]
+build-backend = "scikit_build_core.build"
 
 [project]
 name = "topopy"
@@ -8,6 +8,7 @@ authors = [
     {name = "Dan Maljovec", email = "maljovec002@gmail.com"},
 ]
 readme = "README.rst"
+description = "A library for computing topological data structures"
 classifiers = [
 	"Development Status :: 3 - Alpha",
 	"Intended Audience :: Science/Research",
@@ -27,7 +28,7 @@ keywords=[
         "Morse complex",
     ]
 requires-python = ">=3.11"
-dynamic = ["version", "description"]
+dynamic = ["version"]
 dependencies = [
 	"scipy>=1.3.2,<2.0",
 	"numpy>=1.17.4,<3.0",
@@ -48,8 +49,10 @@ exclude_dirs = ["tests", ".tox", ".venv"]
 build-frontend = "build[uv]"
 build = ["cp311-*", "cp312-*", "cp313-*", "cp314-*", "cp315-*"]
 
-[tool.distutils.bdist_wheel]
-universal = true
+# nanobind uses C++17 aligned allocation, which needs macOS 10.14+; Intel
+# Python builds otherwise target 10.9
+[tool.cibuildwheel.macos.environment]
+MACOSX_DEPLOYMENT_TARGET = "10.14"
 
 [tool.mypy]
 ignore_missing_imports = true
@@ -76,9 +79,13 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 88
 target-version = "py311"
-extend-exclude = ["topopy/topology.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+metadata.version.provider = "scikit_build_core.metadata.setuptools_scm"
+wheel.exclude = ["topopy/tests"]
 
 [tool.setuptools_scm]

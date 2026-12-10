@@ -31,13 +31,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      - name: Install prerequisites
-        run: uv tool install swig==4.5.1
-
       - name: Build wheels
         run: |
           git fetch --depth=1 origin +refs/tags/*:refs/tags/*
-          make
           uvx --from "cibuildwheel[uv]==4.3.5" cibuildwheel --output-dir wheelhouse
 
       - uses: actions/upload-artifact@v7
@@ -64,8 +60,6 @@ jobs:
       - name: Build source distribution
         run: |
           git fetch --depth=1 origin +refs/tags/*:refs/tags/*
-          uv tool install swig==4.5.1
-          make
           uv build --sdist --out-dir wheelhouse
       - name: Publish wheels to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

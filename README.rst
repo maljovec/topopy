@@ -87,8 +87,7 @@ And then clone and build the source repository::
 
     git clone https://github.com/maljovec/topopy.git
     cd topopy
-    make
-    python setup.py [develop|install]
+    pip install .
 
 .. end_installation
 

@@ -3,11 +3,9 @@ extra/*
 .vscode/*
 build/*
 htmlcov/*
-*_wrap.cpp
 *.csv
 *.png
 *.dot
-topology.py
 topopy.egg-info/*
 *.so
 *.pyd
@@ -16,6 +14,7 @@ topopy.egg-info/*
 .cache/*
 *.log
 *.txt
+!CMakeLists.txt
 *tar.gz
 *.json
 .coverage
