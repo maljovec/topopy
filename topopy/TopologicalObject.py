@@ -94,8 +94,9 @@ class TopologicalObject(object):
 
         else:
             warnings.warn(
-                'Aggregator "{}" not understood. Skipping sample '
-                "aggregation.".format(aggregator)
+                'Aggregator "{}" not understood. Skipping sample aggregation.'.format(
+                    aggregator
+                )
             )
             return X, Y
 
@@ -455,7 +456,9 @@ class TopologicalObject(object):
                 "Domain space has duplicates. Try using an "
                 "aggregator function to consolidate duplicates "
                 "into a single sample with one range value. "
-                "e.g., " + self.__class__.__name__ + "(aggregator='max'). "
+                "e.g., "
+                + self.__class__.__name__
+                + "(aggregator='max'). "
                 "\n\tNumber of "
                 "Records: {}\n\tNumber of Unique Records: {}\n".format(
                     len(self.X), unique_xs

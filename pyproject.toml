@@ -44,18 +44,11 @@ Source = "https://github.com/maljovec/topopy"
 skips = ["B101"]
 exclude_dirs = ["tests", ".tox", ".venv"]
 
-[tool.black]
-line-length = 88
-target-version = ['py37']
-
 [tool.cibuildwheel]
 build = ["cp311-*", "cp312-*", "cp313-*", "cp314-*", "cp315-*"]
 
 [tool.distutils.bdist_wheel]
 universal = true
-
-[tool.isort]
-profile = "black"
 
 [tool.mypy]
 ignore_missing_imports = true
@@ -78,5 +71,13 @@ addopts = [
 	"--cov=topopy",
 ]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+extend-exclude = ["topopy/topology.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
 
 [tool.setuptools_scm]

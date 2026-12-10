@@ -1,7 +1,8 @@
 """
-    This module will test the basic functionalities of
-    topopy.ContourTree and by proxy topopy.MergeTree
+This module will test the basic functionalities of
+topopy.ContourTree and by proxy topopy.MergeTree
 """
+
 import os
 import sys
 from unittest import TestCase
@@ -147,8 +148,7 @@ class TestCT(TestCase):
         self.assertEqual(
             4,
             len(seeds),
-            "The 2D Gerber test function should "
-            "have 4 seed points at the 0.5 levelset",
+            "The 2D Gerber test function should have 4 seed points at the 0.5 levelset",
         )
 
         seeds = self.ct.get_seeds(np.max(self.Y))

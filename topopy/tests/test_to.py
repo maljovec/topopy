@@ -1,7 +1,8 @@
 """
-    This module will test the basic functionalities of
-    topopy.TopologicalObject
+This module will test the basic functionalities of
+topopy.TopologicalObject
 """
+
 import os
 import sys
 import warnings
@@ -58,7 +59,7 @@ class TestTO(TestCase):
         self.assertEqual(
             2,
             len(x),
-            "aggregate_duplicates should return a list of " "unique items in X.",
+            "aggregate_duplicates should return a list of unique items in X.",
         )
         self.assertEqual(
             2,
@@ -143,7 +144,7 @@ class TestTO(TestCase):
 
             self.assertTrue(issubclass(w[-1].category, UserWarning))
             self.assertEqual(
-                'Aggregator "invalid" not understood. Skipping sample ' "aggregation.",
+                'Aggregator "invalid" not understood. Skipping sample aggregation.',
                 str(w[-1].message),
             )
 
