@@ -1,7 +1,8 @@
 """
-    This module will test the basic functionalities of
-    topopy.MorseSmaleComplex and by proxy the topopy.MorseComplex
+This module will test the basic functionalities of
+topopy.MorseSmaleComplex and by proxy the topopy.MorseComplex
 """
+
 import json
 import os
 import sys
@@ -96,8 +97,7 @@ class TestMSC(TestCase):
         self.assertEqual(
             len(self.test_object.base_partitions.keys()),
             16,
-            "The 2D Gerber test function should have 16 "
-            "partitions at the base level.",
+            "The 2D Gerber test function should have 16 partitions at the base level.",
         )
 
     def test_get_classification(self):
@@ -561,8 +561,9 @@ class TestMSC(TestCase):
         self.assertEqual(
             1,
             len(partitions),
-            "The number of stable manifolds should be 1 at the test "
-            "level p={}".format(test_p),
+            "The number of stable manifolds should be 1 at the test level p={}".format(
+                test_p
+            ),
         )
         self.assertDictEqual(
             gold_stable_partitions,
@@ -590,7 +591,7 @@ class TestMSC(TestCase):
         self.assertEqual(
             {},
             partitions,
-            "Requesting partitions on an unbuilt object should return " "an empty dict",
+            "Requesting partitions on an unbuilt object should return an empty dict",
         )
 
     def test_unstructured(self):

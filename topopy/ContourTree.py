@@ -390,7 +390,7 @@ class ContourTree(TopologicalObject):
             edges = list(thisTree.out_edges(v))
             if len(edges) != 1:
                 warnings.warn(
-                    "The node {} should have a single emanating " "edge.\n".format(v)
+                    "The node {} should have a single emanating edge.\n".format(v)
                 )
             e1 = edges[0][0]
             e2 = edges[0][1]

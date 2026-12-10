@@ -1,7 +1,8 @@
 """
-    This module will test the basic functionalities of
-    topopy.MorseComplex
+This module will test the basic functionalities of
+topopy.MorseComplex
 """
+
 import json
 import os
 import sys
@@ -211,7 +212,7 @@ class TestMC(TestCase):
         np.testing.assert_array_equal(
             equal_weights,
             test_weights,
-            "User should be able to filter the rows retrieved from " "get_weights.",
+            "User should be able to filter the rows retrieved from get_weights.",
         )
 
         test_weights = self.test_object.get_weights([])
@@ -344,7 +345,7 @@ class TestMC(TestCase):
         self.assertDictEqual(
             self.gold,
             test_json,
-            "save does not reproduce the same results as the gold custom " "json file.",
+            "save does not reproduce the same results as the gold custom json file.",
         )
         os.remove("test.json")
 
@@ -356,8 +357,7 @@ class TestMC(TestCase):
         self.assertDictEqual(
             self.gold,
             test_json,
-            "save does not reproduce the same results as the gold default "
-            "json file.",
+            "save does not reproduce the same results as the gold default json file.",
         )
         os.remove("morse_complex.json")
 

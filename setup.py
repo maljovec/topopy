@@ -1,6 +1,7 @@
 """
-      Setup script for topopy
+Setup script for topopy
 """
+
 import platform
 
 from setuptools import Extension, setup
