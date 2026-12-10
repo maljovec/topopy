@@ -9,10 +9,6 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - name: update pip
-        run: |
-          pip install -U wheel
-          pip install -U setuptools
-          python -m pip install -U pip
-      - run: pip install tox
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv tool install tox --with tox-uv
       - run: tox -e style
