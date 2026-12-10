@@ -45,6 +45,7 @@ skips = ["B101"]
 exclude_dirs = ["tests", ".tox", ".venv"]
 
 [tool.cibuildwheel]
+build-frontend = "build[uv]"
 build = ["cp311-*", "cp312-*", "cp313-*", "cp314-*", "cp315-*"]
 
 [tool.distutils.bdist_wheel]
