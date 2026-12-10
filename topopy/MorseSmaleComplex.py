@@ -379,15 +379,19 @@ class MorseSmaleComplex(TopologicalObject):
         if len(indices) == 0:
             return []
         partitions = self.get_partitions(self.persistence)
-        labels = self.X.shape[0] * [None]
+        labels_by_index = {}
         for label, partition_indices in partitions.items():
             for idx in np.intersect1d(partition_indices, indices):
-                labels[idx] = label
+                labels_by_index[idx] = label
 
-        labels = np.array(labels)
+        # Fill element-wise so numpy keeps each label as a tuple, rather than
+        # trying to build a 2D array
+        labels = np.empty(len(indices), dtype=object)
+        for i, idx in enumerate(indices):
+            labels[i] = labels_by_index.get(idx)
         if len(indices) == 1:
-            return labels[indices][0]
-        return labels[indices]
+            return labels[0]
+        return labels
 
     def get_current_labels(self):
         """Returns a list of tuples that specifies the min-max index labels

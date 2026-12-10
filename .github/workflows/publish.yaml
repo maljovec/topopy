@@ -8,15 +8,15 @@ on:
 jobs:
   push_tag:
     name: Push Tag
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v3
       - name: Push tag
         id: tag_version
-        uses: mathieudutour/github-tag-action@v6.1
+        uses: mathieudutour/github-tag-action@v7
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -26,13 +26,15 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-20.04, windows-2022, macOS-11]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-15-intel, macos-15]
 
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v3
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
       - name: Install prerequisites
-        run: python -m pip install cibuildwheel==2.11.2
+        run: python -m pip install cibuildwheel==4.3.5 swig==4.5.1
 
       - name: Build wheels
         run: |
@@ -40,34 +42,37 @@ jobs:
           make
           python -m cibuildwheel --output-dir wheelhouse
 
-      - uses: actions/upload-artifact@v3
+      - uses: actions/upload-artifact@v7
         with:
+          name: wheels-${{ matrix.os }}
           path: ./wheelhouse/*.whl
 
   publish:
     needs: build_wheels
     name: Publish Wheels and Source Distribution
     runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v3
-      - uses: actions/download-artifact@v3
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
         with:
           path: ./wheelhouse
+          merge-multiple: true
       - name: Build source distribution
         run: |
           git fetch --depth=1 origin +refs/tags/*:refs/tags/*
+          python -m pip install swig==4.5.1
           make
           python -m pip install setuptools_scm[toml]>=6.2
           python setup.py sdist -d wheelhouse
-      - run: |
-          mv artifact/*.whl ./
-          rm -rf artifact
-        working-directory: ./wheelhouse
       - name: Publish wheels to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
-          packages_dir: wheelhouse/
+          packages-dir: wheelhouse/
