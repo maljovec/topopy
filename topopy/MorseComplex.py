@@ -6,7 +6,7 @@ import time
 import numpy as np
 
 from ._topology import MorseComplexFloat
-from .TopologicalObject import TopologicalObject
+from .TopologicalObject import TopologicalObject, _edge_array
 
 
 class MorseComplex(TopologicalObject):
@@ -111,15 +111,13 @@ class MorseComplex(TopologicalObject):
             sys.stdout.write("Decomposition: ")
             start = time.perf_counter()
 
-        edges = {key: set(items) for key, items in self.graph.full_graph().items()}
-
         morse_complex = MorseComplexFloat(
-            self.Xnorm.flatten(),
-            self.Y,
+            self.Xnorm,
+            np.asarray(self.Y),
             str(self.gradient),
             str(self.simplification),
             self.w,
-            edges,
+            _edge_array(self.graph),
             self.debug,
         )
         self.__amc = morse_complex
@@ -156,26 +154,20 @@ class MorseComplex(TopologicalObject):
         N = len(Y) - 1
         complex_type = "Stable"
 
-        edges = {
-            key: set(items)
-            for key, items in morse_smale_complex.graph.full_graph().items()
-        }
+        edges = _edge_array(morse_smale_complex.graph)
 
         if negate:
             Y = -Y[::-1]
             X = X[::-1]
             complex_type = "Unstable"
-            reversed_edges = {}
-            for key, neighbors in edges.items():
-                reversed_edges[N - key] = {N - i for i in neighbors}
-            edges = reversed_edges
+            edges = N - edges
 
         if self.debug:
             sys.stdout.write(complex_type + " Decomposition: ")
             start = time.perf_counter()
 
         morse_complex = MorseComplexFloat(
-            X.flatten(),
+            X,
             Y,
             str(morse_smale_complex.gradient),
             str(morse_smale_complex.simplification),

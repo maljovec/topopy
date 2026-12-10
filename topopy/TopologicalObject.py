@@ -1,3 +1,4 @@
+import itertools
 import sys
 import time
 import warnings
@@ -7,6 +8,36 @@ import numpy as np
 import sklearn.preprocessing
 
 # import nglpy_cuda as ngl
+
+
+def _edge_array(graph):
+    """Returns a graph's undirected edges as an (E, 2) int64 array.
+
+    Each edge appears once with the smaller index first, and rows are sorted.
+    Newer nglpy versions provide this directly through ``graph.edges()``; for
+    older ones the same array is built from ``graph.full_graph()``.
+    """
+    if hasattr(graph, "edges"):
+        return np.asarray(graph.edges(), dtype=np.int64).reshape(-1, 2)
+
+    neighborhoods = graph.full_graph()
+    count = len(neighborhoods)
+    sizes = np.fromiter(map(len, neighborhoods.values()), dtype=np.int64, count=count)
+    sources = np.repeat(
+        np.fromiter(neighborhoods.keys(), dtype=np.int64, count=count), sizes
+    )
+    targets = np.fromiter(
+        itertools.chain.from_iterable(neighborhoods.values()),
+        dtype=np.int64,
+        count=len(sources),
+    )
+    lower = np.minimum(sources, targets)
+    upper = np.maximum(sources, targets)
+    # Encoding each pair as one integer lets np.unique dedupe and sort the
+    # edges far faster than it can compare rows
+    stride = int(upper.max()) + 1 if len(upper) else 1
+    keys = np.unique(lower * stride + upper)
+    return np.column_stack((keys // stride, keys % stride))
 
 
 class TopologicalObject(object):
