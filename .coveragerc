@@ -9,4 +9,3 @@ source =
 branch = True
 omit =
     topopy/tests/*
-    topopy/topology.py

@@ -5,8 +5,8 @@ import time
 
 import numpy as np
 
+from ._topology import MorseComplexFloat
 from .TopologicalObject import TopologicalObject
-from .topology import MorseComplexFloat, mapIntSetInt, vectorFloat
 
 
 class MorseComplex(TopologicalObject):
@@ -111,17 +111,14 @@ class MorseComplex(TopologicalObject):
             sys.stdout.write("Decomposition: ")
             start = time.perf_counter()
 
-        edges = mapIntSetInt()
-        for key, items in self.graph.full_graph().items():
-            items = tuple(items)
-            edges[key] = items
+        edges = {key: set(items) for key, items in self.graph.full_graph().items()}
 
         morse_complex = MorseComplexFloat(
-            vectorFloat(self.Xnorm.flatten()),
-            vectorFloat(self.Y),
+            self.Xnorm.flatten(),
+            self.Y,
             str(self.gradient),
             str(self.simplification),
-            vectorFloat(self.w),
+            self.w,
             edges,
             self.debug,
         )
@@ -159,10 +156,10 @@ class MorseComplex(TopologicalObject):
         N = len(Y) - 1
         complex_type = "Stable"
 
-        edges = mapIntSetInt()
-        for key, items in morse_smale_complex.graph.full_graph().items():
-            items = tuple(items)
-            edges[key] = items
+        edges = {
+            key: set(items)
+            for key, items in morse_smale_complex.graph.full_graph().items()
+        }
 
         if negate:
             Y = -Y[::-1]
@@ -170,7 +167,7 @@ class MorseComplex(TopologicalObject):
             complex_type = "Unstable"
             reversed_edges = {}
             for key, neighbors in edges.items():
-                reversed_edges[N - key] = tuple([N - i for i in neighbors])
+                reversed_edges[N - key] = {N - i for i in neighbors}
             edges = reversed_edges
 
         if self.debug:
@@ -178,12 +175,12 @@ class MorseComplex(TopologicalObject):
             start = time.perf_counter()
 
         morse_complex = MorseComplexFloat(
-            vectorFloat(X.flatten()),
-            vectorFloat(Y),
+            X.flatten(),
+            Y,
             str(morse_smale_complex.gradient),
             str(morse_smale_complex.simplification),
-            vectorFloat(morse_smale_complex.w),
-            mapIntSetInt(edges),
+            morse_smale_complex.w,
+            edges,
             morse_smale_complex.debug,
         )
 

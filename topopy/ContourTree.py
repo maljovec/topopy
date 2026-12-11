@@ -315,7 +315,9 @@ class ContourTree(TopologicalObject):
             start = time.perf_counter()
 
         nxTree = nx.DiGraph()
-        nxTree.add_edges_from(thisTree.edges)
+        # Merge tree edges are a set; sort them so node order, and with it the
+        # order of this contour tree's edges, does not depend on set iteration
+        nxTree.add_edges_from(sorted(thisTree.edges))
 
         nodesOfThatTree = []
         if thatTree is not None:
