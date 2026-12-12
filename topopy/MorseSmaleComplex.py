@@ -130,18 +130,26 @@ class MorseSmaleComplex(TopologicalObject):
             stableManifolds.persistences + unstableManifolds.persistences
         )
 
-        self.base_partitions = {}
-        base = np.array([[None, None]] * len(Y))
+        count = len(Y)
+        min_labels = np.empty(count, dtype=np.int64)
+        max_labels = np.empty(count, dtype=np.int64)
         for key, items in unstableManifolds.base_partitions.items():
-            base[np.array(items), 0] = key
+            min_labels[items] = key
         for key, items in stableManifolds.base_partitions.items():
-            base[np.array(items), 1] = key
+            max_labels[items] = key
 
-        keys = set(map(tuple, base))
-        for key in keys:
-            self.base_partitions[key] = np.where(
-                np.logical_and(base[:, 0] == key[0], base[:, 1] == key[1])
-            )[0]
+        # Group points by their (min, max) pair with one stable sort, so each
+        # cell's indices come out in ascending order
+        codes = min_labels * count + max_labels
+        order = np.argsort(codes, kind="stable")
+        sorted_codes = codes[order]
+        starts = np.flatnonzero(np.diff(sorted_codes, prepend=-1))
+        cells = dict(zip(sorted_codes[starts].tolist(), np.split(order, starts[1:])))
+
+        # Insert keys in the same order as a set of the per-point labels
+        self.base_partitions = {}
+        for key in set(zip(min_labels.tolist(), max_labels.tolist())):
+            self.base_partitions[key] = cells[key[0] * count + key[1]]
 
         if self.debug:
             end = time.perf_counter()
