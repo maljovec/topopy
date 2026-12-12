@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -81,9 +82,15 @@ NB_MODULE(_topology, m)
             std::vector<float> wv = to_vector(w.data(), w.size());
             std::map<int, std::set<int>> neighborhoods =
                 to_neighborhoods(edges, count);
-            new (self) MorseComplexFloat(Xv, Yv, gradientMethod,
-                                         persistenceType, wv, neighborhoods,
-                                         verbosity);
+            // Build into a local without the GIL; everything it reads is a
+            // C++ copy made above, so no Python object is touched meanwhile
+            std::optional<MorseComplexFloat> result;
+            {
+              nb::gil_scoped_release release;
+              result.emplace(Xv, Yv, gradientMethod, persistenceType, wv,
+                             neighborhoods, verbosity);
+            }
+            new (self) MorseComplexFloat(std::move(*result));
           },
           "X"_a, "Y"_a, "gradientMethod"_a, "persistenceType"_a, "w"_a,
           "edges"_a, "verbosity"_a = false)
@@ -101,9 +108,12 @@ NB_MODULE(_topology, m)
             std::vector<float> Yv = to_vector(Y.data(), Y.size());
             std::map<int, std::set<int>> neighborhoods =
                 to_neighborhoods(edges, count);
-            new (self)
-                MergeTreeFloat(Xv, Yv, gradientMethod, neighborhoods,
-                               verbosity);
+            std::optional<MergeTreeFloat> result;
+            {
+              nb::gil_scoped_release release;
+              result.emplace(Xv, Yv, gradientMethod, neighborhoods, verbosity);
+            }
+            new (self) MergeTreeFloat(std::move(*result));
           },
           "X"_a, "Y"_a, "gradientMethod"_a, "edges"_a, "verbosity"_a = false)
       .def("Nodes", &MergeTreeFloat::Nodes)

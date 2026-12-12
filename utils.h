@@ -5,7 +5,9 @@
 #include <string>
 #include <utility>
 
-static bool globalVerbosity = false;
+// Per thread, so constructors running concurrently without the GIL do not
+// race on it
+static thread_local bool globalVerbosity = false;
 /**
  * Helper method that optionally prints a message depending on the verbosity
  * of this object
