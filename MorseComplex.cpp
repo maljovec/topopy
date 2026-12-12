@@ -104,6 +104,9 @@ void MorseComplex<T>::SteepestEdge()
   for(int i = 0; i < Size(); i++)
     flow.push_back(-1);
 
+  //RangeY() scans every point, so compute it once rather than per maximum
+  T rangeY = Size() > 0 ? RangeY() : 0;
+
   std::list<int> path;
   for(int i=0; i < Size(); i++)
   {
@@ -126,7 +129,7 @@ void MorseComplex<T>::SteepestEdge()
         ext = path.back();
         if(this->persistenceType.compare("difference") == 0)
         {
-          maxHierarchy[ext] = Merge<T>(RangeY(),ext,ext);
+          maxHierarchy[ext] = Merge<T>(rangeY,ext,ext);
         }
         else if(this->persistenceType.compare("count") == 0)
         {
