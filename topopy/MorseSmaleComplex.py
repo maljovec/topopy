@@ -2,6 +2,7 @@ import collections
 import json
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -115,8 +116,19 @@ class MorseSmaleComplex(TopologicalObject):
         stableManifolds = MorseComplex(debug=self.debug)
         unstableManifolds = MorseComplex(debug=self.debug)
 
-        stableManifolds._build_for_morse_smale_complex(self, False)
-        unstableManifolds._build_for_morse_smale_complex(self, True)
+        # The C++ builds release the GIL, so the two can run at once; debug
+        # mode builds them one after the other to keep its output readable
+        with ThreadPoolExecutor(max_workers=1 if self.debug else 2) as pool:
+            builds = [
+                pool.submit(
+                    stableManifolds._build_for_morse_smale_complex, self, False
+                ),
+                pool.submit(
+                    unstableManifolds._build_for_morse_smale_complex, self, True
+                ),
+            ]
+            for build in builds:
+                build.result()
 
         self.min_indices = unstableManifolds.max_indices
         self.max_indices = stableManifolds.max_indices
