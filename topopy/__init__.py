@@ -8,6 +8,8 @@ local gradient.
 
 from __future__ import absolute_import
 
+import importlib.metadata
+
 from .ContourTree import ContourTree
 from .MergeTree import MergeTree
 from .MorseComplex import MorseComplex
@@ -25,4 +27,9 @@ __all__ = [
     "MergeTree",
     "ContourTree",
 ]
-__version__ = "1.0.1"
+
+try:
+    __version__ = importlib.metadata.version("topopy")
+except importlib.metadata.PackageNotFoundError:  # pragma: no cover
+    # Running from a source tree without installed metadata
+    __version__ = "0+unknown"
