@@ -1,10 +1,18 @@
+from __future__ import annotations
+
 import sys
 import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import numpy.typing as npt
 
 from ._topology import MergeTreeFloat
-from .TopologicalObject import TopologicalObject, _edge_array
+from .TopologicalObject import Graph, TopologicalObject, _edge_array
+
+if TYPE_CHECKING:
+    from .ContourTree import ContourTree
 
 
 class MergeTree(TopologicalObject):
@@ -35,12 +43,12 @@ class MergeTree(TopologicalObject):
 
     def __init__(
         self,
-        graph=None,
-        gradient="steepest",
-        normalization=None,
-        aggregator=None,
-        debug=False,
-    ):
+        graph: Graph | None = None,
+        gradient: str = "steepest",
+        normalization: str | None = None,
+        aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
+        debug: bool = False,
+    ) -> None:
         """Empties all internal storage containers
 
 
@@ -57,7 +65,7 @@ class MergeTree(TopologicalObject):
             debug=debug,
         )
 
-    def _internal_build(self):
+    def _internal_build(self) -> None:
         """This function assumes the self.__tree object has been setup,
         though it doesn't care how. It will then setup all python
         side data structures to be used for querying this object.
@@ -89,7 +97,12 @@ class MergeTree(TopologicalObject):
         self.leaves = set(self.nodes.keys()) - self.branches
         self.leaves.remove(self.root)
 
-    def build(self, X, Y, w=None):
+    def build(
+        self,
+        X: npt.NDArray[Any] | None,
+        Y: npt.NDArray[Any] | None,
+        w: npt.ArrayLike | None = None,
+    ) -> None:
         """Assigns data to this object and builds the Merge Tree.
 
         Uses an internal graph given in the constructor to build a merge tree
@@ -132,7 +145,9 @@ class MergeTree(TopologicalObject):
             end = time.perf_counter()
             sys.stdout.write("%f s\n" % (end - start))
 
-    def _build_for_contour_tree(self, contour_tree, negate=False):
+    def _build_for_contour_tree(
+        self, contour_tree: ContourTree, negate: bool = False
+    ) -> None:
         """A helper function that will reduce duplication of data by
         reusing the parent contour tree's parameters and data
         """

@@ -177,12 +177,14 @@ class TestMSC(TestCase):
 
         self.assertEqual(
             len(self.Y),
-            len(self.test_object.get_label()),
+            len(np.asarray(self.test_object.get_label())),
             "The label of the entire dataset should be retrievable.",
         )
 
         gold_labels = np.array([[0, 410], [0, 410]])
-        test_labels = np.array(self.test_object.get_label([0, 1]).flatten().tolist())
+        test_labels = np.array(
+            np.asarray(self.test_object.get_label([0, 1])).flatten().tolist()
+        )
         np.testing.assert_array_equal(
             gold_labels,
             test_labels,
@@ -191,7 +193,7 @@ class TestMSC(TestCase):
 
         self.assertEqual(
             len(self.Y),
-            len(self.test_object.get_label()),
+            len(np.asarray(self.test_object.get_label())),
             "Requesting "
             "labels without specifying an index should return a "
             "list of all labels",

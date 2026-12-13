@@ -298,7 +298,7 @@ class TestTO(TestCase):
 
         # Test single row extraction
         for row in range(self.X.shape[0]):
-            row_values = self.to.get_x(row).flatten()
+            row_values = np.ravel(self.to.get_x(row))
             np.testing.assert_array_equal(
                 self.X[row, :],
                 row_values,
@@ -322,7 +322,7 @@ class TestTO(TestCase):
         )
 
         # Multiple column extraction
-        col_values = self.to.get_x(0, list(range(self.X.shape[1]))).flatten()
+        col_values = np.ravel(self.to.get_x(0, list(range(self.X.shape[1]))))
         np.testing.assert_array_equal(
             self.X[0, :],
             col_values,

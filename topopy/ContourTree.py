@@ -2,12 +2,15 @@ import operator
 import sys
 import time
 import warnings
+from collections.abc import Callable
+from typing import Any
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 
 from .MergeTree import MergeTree
-from .TopologicalObject import TopologicalObject
+from .TopologicalObject import Graph, TopologicalObject
 
 
 class ContourTree(TopologicalObject):
@@ -43,13 +46,13 @@ class ContourTree(TopologicalObject):
 
     def __init__(
         self,
-        graph=None,
-        gradient="steepest",
-        normalization=None,
-        aggregator=None,
-        debug=False,
-        short_circuit=True,
-    ):
+        graph: Graph | None = None,
+        gradient: str = "steepest",
+        normalization: str | None = None,
+        aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
+        debug: bool = False,
+        short_circuit: bool = True,
+    ) -> None:
         super(ContourTree, self).__init__(
             graph=graph,
             gradient=gradient,
@@ -59,7 +62,7 @@ class ContourTree(TopologicalObject):
         )
         self.short_circuit = short_circuit
 
-    def reset(self):
+    def reset(self) -> None:
         """Empties all internal storage containers
 
 
@@ -76,7 +79,12 @@ class ContourTree(TopologicalObject):
         self.superNodes = []
         self.superArcs = []
 
-    def build(self, X, Y, w=None):
+    def build(
+        self,
+        X: npt.NDArray[Any] | None,
+        Y: npt.NDArray[Any] | None,
+        w: npt.ArrayLike | None = None,
+    ) -> None:
         """Assigns data to this object and builds the Contour Tree
 
         Uses an internal graph given in the constructor to build a contour tree
@@ -138,7 +146,7 @@ class ContourTree(TopologicalObject):
             end = time.perf_counter()
             sys.stdout.write("%f s\n" % (end - start))
 
-    def _identifyBranches(self):
+    def _identifyBranches(self) -> None:
         """A helper function for determining all of the branches in the
         tree. This should be called after the tree has been fully
         constructed and its nodes and edges are populated.
@@ -168,7 +176,7 @@ class ContourTree(TopologicalObject):
             end = time.perf_counter()
             sys.stdout.write("%f s\n" % (end - start))
 
-    def _identifySuperGraph(self):
+    def _identifySuperGraph(self) -> None:
         """A helper function for determining the condensed
         representation of the tree. That is, one that does not hold
         all of the internal nodes of the graph. The results will be
@@ -252,7 +260,7 @@ class ContourTree(TopologicalObject):
             end = time.perf_counter()
             sys.stdout.write("%f s\n" % (end - start))
 
-    def get_seeds(self, threshold):
+    def get_seeds(self, threshold: float) -> list[int]:
         """Returns a list of seed points for isosurface extraction given a
         threshold value
 
@@ -297,7 +305,9 @@ class ContourTree(TopologicalObject):
                 seeds.append(endNode)
         return seeds
 
-    def _construct_nx_tree(self, thisTree, thatTree=None):
+    def _construct_nx_tree(
+        self, thisTree: MergeTree, thatTree: MergeTree | None = None
+    ) -> nx.DiGraph:
         """A function for creating networkx instances that can be used
         more efficiently for graph manipulation than the MergeTree
         class.
@@ -351,7 +361,7 @@ class ContourTree(TopologicalObject):
 
         return nxTree
 
-    def _process_tree(self, thisTree, thatTree):
+    def _process_tree(self, thisTree: nx.DiGraph, thatTree: nx.DiGraph) -> None:
         """A function that will process either a split or join tree
         with reference to the other tree and store it as part of
         this CT instance.
