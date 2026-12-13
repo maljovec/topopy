@@ -400,10 +400,9 @@ class MorseSmaleComplex(TopologicalObject):
 
         Returns
         -------
-        tuple(int, int) or np.ndarray of tuple(int, int)
-            The (minimum, maximum) index pair of the specified row if a single
-            row is requested, otherwise an object array of those pairs for the
-            specified rows (an empty list if no rows are requested).
+        list of tuple(int, int)
+            A list of integer 2-tuples specifying the minimum and maximum index
+            of the specified rows, respectively.
 
         """
         if indices is None:
@@ -431,14 +430,15 @@ class MorseSmaleComplex(TopologicalObject):
         return labels
 
     def get_current_labels(self) -> KeysView[tuple[int, int]]:
-        """Returns the min-max index labels in use at the current level of
-        persistence
+        """Returns a list of tuples that specifies the min-max index labels
+        associated to each input sample
 
         Returns
         -------
-        KeysView of tuple(int, int)
-            a view of the non-negative (minimum, maximum) index pairs labeling
-            the partitions at the current level of persistence
+        list of tuple(int, int)
+            a list of non-negative integer tuples specifying the min-max index
+            labels associated to each input sample at the current level of
+            persistence
 
         """
         partitions = self.get_partitions(self.persistence)
@@ -449,8 +449,8 @@ class MorseSmaleComplex(TopologicalObject):
 
         Parameters
         ----------
-        key : tuple(int, int)
-            An optional (minimum, maximum) index pair specifying which
+        key : int
+            An optional integer specifying a max id used for determining which
             partition size should be returned. If not specified then the size of
             the entire data set will be returned.
 

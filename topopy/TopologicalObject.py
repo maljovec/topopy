@@ -375,10 +375,9 @@ class TopologicalObject(object):
 
         Returns
         -------
-        np.ndarray or list
+        np.ndarray
             A matrix of floating point values specifying the input data values
-            filtered by the two input parameters, or an empty list if no rows
-            are requested.
+            filtered by the two input parameters.
 
         """
         if rows is None:
@@ -407,10 +406,9 @@ class TopologicalObject(object):
 
         Returns
         -------
-        np.array or list
+        np.array
             An array of floating point values specifying the output data values
-            filtered by the indices input parameter, or an empty list if no
-            indices are requested.
+            filtered by the indices input parameter.
 
         """
         if indices is None:
@@ -436,10 +434,9 @@ class TopologicalObject(object):
 
         Returns
         -------
-        np.array or list
+        np.array
             An array of floating point values specifying the weights associated
-            to the input data rows filtered by the indices input parameter, or
-            an empty list if no indices are requested.
+            to the input data rows filtered by the indices input parameter.
 
         """
         if indices is None:

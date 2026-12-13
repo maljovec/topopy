@@ -364,10 +364,9 @@ class MorseComplex(TopologicalObject):
 
         Returns
         -------
-        int or np.ndarray of int
-            The extremum index of the specified row if a single row is
-            requested, otherwise an array of the extremum indices of the
-            specified rows (an empty list if no rows are requested).
+        list of int
+            A list of integers specifying the extremum index of the specified
+            rows.
 
         """
         if indices is None:
@@ -391,14 +390,14 @@ class MorseComplex(TopologicalObject):
         return labels[indices]
 
     def get_current_labels(self) -> KeysView[int]:
-        """Returns the extremum index labels in use at the current level of
-        persistence
+        """Returns a list of tuples that specifies the extremum index labels
+        associated to each input sample
 
         Returns
         -------
-        KeysView of int
-            a view of the non-negative extremum-flow indices labeling the
-            partitions at the current level of persistence
+        list of tuple(int, int)
+            a list of non-negative integers specifying the extremum-flow indices
+            associated to each input sample at the current level of persistence
 
         """
         partitions = self.get_partitions(self.persistence)
