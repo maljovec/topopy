@@ -103,6 +103,13 @@ class TopologicalObject(object):
             specifying the associated range values. m' <= m.
 
         """
+        reduced_x, reduced_y, _ = TopologicalObject._aggregate_duplicates(
+            X, Y, aggregator=aggregator, precision=precision
+        )
+        return reduced_x, reduced_y
+
+    @staticmethod
+    def _aggregate_duplicates(X, Y, aggregator="mean", precision=precision, w=None):
         if callable(aggregator):
             pass
         elif "min" in aggregator.lower():
@@ -129,7 +136,7 @@ class TopologicalObject(object):
                     aggregator
                 )
             )
-            return X, Y
+            return X, Y, w
 
         is_y_multivariate = Y.ndim > 1
 
@@ -139,7 +146,15 @@ class TopologicalObject(object):
         old_size = len(X_rounded)
         new_size = len(unique_xs)
         if old_size == new_size:
-            return X, Y
+            return X, Y, w
+
+        if w is not None:
+            w = np.asarray(w)
+            if len(w) != old_size:
+                raise ValueError("w must have one entry per row of X")
+            reduced_w = np.empty(new_size, dtype=float)
+        else:
+            reduced_w = None
 
         if not is_y_multivariate:
             Y = np.atleast_2d(Y).T
@@ -150,15 +165,17 @@ class TopologicalObject(object):
             "Domain space duplicates caused a data reduction. "
             + "Original size: {} vs. New size: {}".format(old_size, new_size)
         )
-        for col in range(Y.shape[1]):
-            for i, distinct_row in enumerate(unique_xs):
-                filtered_rows = np.all(X_rounded == distinct_row, axis=1)
+        for i, distinct_row in enumerate(unique_xs):
+            filtered_rows = np.all(X_rounded == distinct_row, axis=1)
+            for col in range(Y.shape[1]):
                 reduced_y[i, col] = aggregator(Y[filtered_rows, col])
+            if reduced_w is not None:
+                reduced_w[i] = np.sum(w[filtered_rows])
 
         if not is_y_multivariate:
             reduced_y = reduced_y.flatten()
 
-        return unique_xs, reduced_y
+        return unique_xs, reduced_y, reduced_w
 
     def __init__(
         self,
@@ -207,12 +224,11 @@ class TopologicalObject(object):
         """
         self.X = X
         self.Y = Y
+        self.w = np.array(w) if w is not None else None
         self.check_duplicates()
 
-        if w is not None:
-            self.w = np.array(w)
-        else:
-            self.w = np.ones(len(Y)) * 1.0 / float(len(Y))
+        if self.w is None:
+            self.w = np.ones(len(self.Y)) * 1.0 / float(len(self.Y))
 
         if self.normalization == "feature":
             # This doesn't work with one-dimensional arrays on older
@@ -465,11 +481,19 @@ class TopologicalObject(object):
         """
 
         if self.aggregator is not None:
-            X, Y = TopologicalObject.aggregate_duplicates(
-                self.X, self.Y, self.aggregator
+            has_weights = self.w is not None and (
+                isinstance(self.w, np.ndarray) or len(self.w) > 0
+            )
+            X, Y, w = TopologicalObject._aggregate_duplicates(
+                self.X,
+                self.Y,
+                self.aggregator,
+                w=self.w if has_weights else None,
             )
             self.X = X
             self.Y = Y
+            if w is not None:
+                self.w = w
 
         temp_x = self.X.round(decimals=TopologicalObject.precision)
         unique_xs = len(np.unique(temp_x, axis=0))

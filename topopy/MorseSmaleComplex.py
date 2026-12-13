@@ -142,7 +142,7 @@ class MorseSmaleComplex(TopologicalObject):
             stableManifolds.persistences + unstableManifolds.persistences
         )
 
-        count = len(Y)
+        count = len(self.Y)
         min_labels = np.empty(count, dtype=np.int64)
         max_labels = np.empty(count, dtype=np.int64)
         for key, items in unstableManifolds.base_partitions.items():

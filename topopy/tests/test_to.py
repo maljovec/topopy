@@ -435,3 +435,66 @@ class TestTO(TestCase):
             self.to.get_sample_size(),
             "get_sample_size should return the number of rows in X.",
         )
+
+    def test_aggregator_with_duplicate_points(self):
+        """
+        Test that building with aggregator= on duplicate points works across
+        all topological objects with both default and explicit weights.
+        """
+        base_x = generate_test_grid_2d(10)
+        base_y = gerber(base_x)
+        X = np.vstack([base_x, base_x[:3]])
+        Y = np.concatenate([base_y, base_y[:3] + 1.0])
+        w = np.ones(len(Y), dtype=float)
+        w[-3:] = 2.0
+        expected_w = np.ones(len(base_x), dtype=float)
+        expected_w[:3] = 3.0
+
+        classes = (
+            topopy.TopologicalObject,
+            topopy.MergeTree,
+            topopy.ContourTree,
+            topopy.MorseComplex,
+            topopy.MorseSmaleComplex,
+        )
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            for cls in classes:
+                obj = cls(
+                    aggregator="mean",
+                    graph=ngl.EmptyRegionGraph(max_neighbors=10),
+                )
+                obj.build(X, Y)
+                self.assertEqual(len(base_x), obj.get_sample_size())
+                self.assertEqual(len(base_x), len(obj.w))
+                np.testing.assert_allclose(
+                    obj.get_weights(),
+                    np.full(len(base_x), 1.0 / len(base_x)),
+                )
+                if hasattr(obj, "get_partitions"):
+                    total_points = sum(
+                        len(indices) for indices in obj.get_partitions().values()
+                    )
+                    self.assertEqual(len(base_x), total_points)
+
+                weighted_obj = cls(
+                    aggregator="mean",
+                    graph=ngl.EmptyRegionGraph(max_neighbors=10),
+                )
+                weighted_obj.build(X, Y, w=w)
+                self.assertEqual(len(base_x), weighted_obj.get_sample_size())
+                self.assertEqual(len(base_x), len(weighted_obj.w))
+                np.testing.assert_allclose(weighted_obj.get_weights(), expected_w)
+                if hasattr(weighted_obj, "get_partitions"):
+                    total_points = sum(
+                        len(indices)
+                        for indices in weighted_obj.get_partitions().values()
+                    )
+                    self.assertEqual(len(base_x), total_points)
+
+            bad_obj = topopy.MorseComplex(
+                aggregator="mean",
+                graph=ngl.EmptyRegionGraph(max_neighbors=10),
+            )
+            self.assertRaises(ValueError, bad_obj.build, X, Y, w=w[:-1])
