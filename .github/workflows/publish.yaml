@@ -10,18 +10,27 @@ jobs:
     name: Push Tag
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      new_tag: ${{ steps.tag_version.outputs.new_tag }}
+      new_version: ${{ steps.tag_version.outputs.new_version }}
     steps:
+      # Tag the commit that was tested, not whatever main points at by now
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
       - name: Push tag
         id: tag_version
         uses: mathieudutour/github-tag-action@v7
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          commit_sha: ${{ github.event.workflow_run.head_sha }}
 
   build_wheels:
     needs: push_tag
+    if: needs.push_tag.outputs.new_tag != ''
     name: Build wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -30,11 +39,25 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.push_tag.outputs.new_tag }}
+          fetch-depth: 0
+          fetch-tags: true
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Build wheels
+        run: uvx --from "cibuildwheel[uv]==4.3.5" cibuildwheel --output-dir wheelhouse
+      - name: Check the wheels match the tag
+        shell: bash
+        env:
+          VERSION: ${{ needs.push_tag.outputs.new_version }}
         run: |
-          git fetch --depth=1 origin +refs/tags/*:refs/tags/*
-          uvx --from "cibuildwheel[uv]==4.3.5" cibuildwheel --output-dir wheelhouse
+          ls wheelhouse
+          for wheel in wheelhouse/*.whl; do
+            case "$(basename "$wheel")" in
+              "topopy-$VERSION-"*) ;;
+              *) echo "::error::$wheel was not built as version $VERSION"; exit 1 ;;
+            esac
+          done
 
       - uses: actions/upload-artifact@v7
         with:
@@ -42,7 +65,7 @@ jobs:
           path: ./wheelhouse/*.whl
 
   publish:
-    needs: build_wheels
+    needs: [push_tag, build_wheels]
     name: Publish Wheels and Source Distribution
     runs-on: ubuntu-latest
     environment: pypi
@@ -51,16 +74,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.push_tag.outputs.new_tag }}
           fetch-depth: 0
+          fetch-tags: true
       - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/download-artifact@v8
         with:
           path: ./wheelhouse
           merge-multiple: true
       - name: Build source distribution
+        run: uv build --sdist --out-dir wheelhouse
+      - name: Check the source distribution matches the tag
+        env:
+          VERSION: ${{ needs.push_tag.outputs.new_version }}
         run: |
-          git fetch --depth=1 origin +refs/tags/*:refs/tags/*
-          uv build --sdist --out-dir wheelhouse
+          ls wheelhouse
+          test -f "wheelhouse/topopy-$VERSION.tar.gz"
       - name: Publish wheels to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
