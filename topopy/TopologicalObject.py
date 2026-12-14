@@ -54,7 +54,7 @@ def _edge_array(graph: Any) -> npt.NDArray[np.int64]:
 
 class TopologicalObject(object):
     """A base class for housing common interactions between Morse and
-        Morse-Smale complexes, and Contour and Merge Trees
+    Morse-Smale complexes, and Contour and Merge Trees
 
     Parameters
     ----------
@@ -99,7 +99,7 @@ class TopologicalObject(object):
         precision: int = precision,
     ) -> tuple[npt.NDArray[Any], npt.NDArray[Any]]:
         """A function that will attempt to collapse duplicates in domain
-            space, X, by aggregating values over the range space, Y.
+        space, X, by aggregating values over the range space, Y.
 
         Parameters
         ----------
@@ -258,7 +258,7 @@ class TopologicalObject(object):
         w: npt.ArrayLike | None = None,
     ) -> None:
         """Assigns data to this object and builds the requested topological
-            structure
+        structure
 
         Uses an internal graph given in the constructor to build a topological
         object on the passed in data. Weights are currently ignored.

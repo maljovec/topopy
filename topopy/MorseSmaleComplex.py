@@ -211,11 +211,11 @@ class MorseSmaleComplex(TopologicalObject):
 
     def get_merge_sequence(self) -> dict[int, tuple[float, int, int]]:
         """Returns a data structure holding the ordered merge sequence
-            of extrema simplification
+        of extrema simplification
 
         Returns
         -------
-        dict of int: tuple(float, int, int)
+        ``dict of int: tuple(float, int, int)``
             A dictionary of tuples where the key is the dying extrema and the
             tuple is the the persistence, parent index, and the saddle index
             associated to the dying index, in that order.
@@ -238,7 +238,7 @@ class MorseSmaleComplex(TopologicalObject):
 
         Returns
         -------
-        dict of tuple(int,int): list of int
+        ``dict of tuple(int,int): list of int``
             A dictionary lists where each key is a min-max tuple specifying the
             index of the minimum and maximum, respectively. Each entry will hold
             a list of indices specifying points that are associated to this
@@ -292,7 +292,7 @@ class MorseSmaleComplex(TopologicalObject):
 
         Returns
         -------
-        dict of int: list of int
+        ``dict of int: list of int``
             A dictionary lists where each key is a integer specifying the index
             of the maximum. Each entry will hold a list of indices specifying
             points that are associated to this maximum.
@@ -333,7 +333,7 @@ class MorseSmaleComplex(TopologicalObject):
 
         Returns
         -------
-        dict of int: list of int
+        ``dict of int: list of int``
             A dictionary lists where each key is a integer specifying the index
             of the minimum. Each entry will hold a list of indices specifying
             points that are associated to this minimum.
