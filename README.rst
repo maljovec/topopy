@@ -61,14 +61,12 @@ A library for computing topological data structures stemming from Morse Theory. 
 Installation
 ~~~~~~~~~~~~
 
-Currently, you can use pip_ to install this package
-and all of its prerequisite libraries::
+Install topopy and its dependencies with pip_::
 
     pip install topopy
 
-.. _pip: https://pip.pypa.io/en/stable/
-
-Or to install from source, install all of the prerequiste libraries:
+Prebuilt wheels are available for Python 3.11 and newer on Linux, macOS, and
+Windows. pip also installs topopy's dependencies:
 
 * scipy_
 * numpy_
@@ -76,14 +74,15 @@ Or to install from source, install all of the prerequiste libraries:
 * networkx_
 * nglpy_
 
-.. _scipy: https://www.scipy.org/
-.. _numpy: http://www.numpy.org/
-.. _scikit-learn: http://scikit-learn.org/)
-.. _networkx: https://networkx.github.io/
+.. _pip: https://pip.pypa.io/en/stable/
+.. _scipy: https://scipy.org/
+.. _numpy: https://numpy.org/
+.. _scikit-learn: https://scikit-learn.org/
+.. _networkx: https://networkx.org/
 .. _nglpy: https://github.com/maljovec/nglpy
 
-
-And then clone and build the source repository::
+To build from source instead, you need a C++17 compiler. Clone the repository
+and install it with pip, which also builds the C++ extension::
 
     git clone https://github.com/maljovec/topopy.git
     cd topopy
