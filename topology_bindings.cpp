@@ -32,6 +32,10 @@ typedef nb::ndarray<const int64_t, nb::shape<-1, 2>, nb::c_contig,
                     nb::device::cpu>
     EdgeArray;
 
+// Stub types for the array arguments below
+#define NUMERIC_ARRAY "numpy.typing.NDArray[numpy.number]"
+#define INDEX_ARRAY "numpy.typing.NDArray[numpy.integer]"
+
 static std::vector<float> to_vector(const float *data, size_t size)
 {
   return std::vector<float>(data, data + size);
@@ -92,6 +96,12 @@ NB_MODULE(_topology, m)
             }
             new (self) MorseComplexFloat(std::move(*result));
           },
+          // The generated stub would demand float32/int64 arrays, but any
+          // numeric NumPy array is converted on the way in
+          nb::sig("def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
+                  ", gradientMethod: str, persistenceType: str, w: "
+                  NUMERIC_ARRAY ", edges: " INDEX_ARRAY
+                  ", verbosity: bool = False) -> None"),
           "X"_a, "Y"_a, "gradientMethod"_a, "persistenceType"_a, "w"_a,
           "edges"_a, "verbosity"_a = false)
       .def("to_json", &MorseComplexFloat::to_json);
@@ -115,6 +125,9 @@ NB_MODULE(_topology, m)
             }
             new (self) MergeTreeFloat(std::move(*result));
           },
+          nb::sig("def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
+                  ", gradientMethod: str, edges: " INDEX_ARRAY
+                  ", verbosity: bool = False) -> None"),
           "X"_a, "Y"_a, "gradientMethod"_a, "edges"_a, "verbosity"_a = false)
       .def("Nodes", &MergeTreeFloat::Nodes)
       .def("Root", &MergeTreeFloat::Root)

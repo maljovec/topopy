@@ -2,15 +2,27 @@ import itertools
 import sys
 import time
 import warnings
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any, Protocol
 
 import nglpy as ngl
 import numpy as np
+import numpy.typing as npt
 import sklearn.preprocessing
 
 # import nglpy_cuda as ngl
 
 
-def _edge_array(graph):
+class Graph(Protocol):
+    """The neighborhood graph interface topopy uses, e.g. an nglpy graph."""
+
+    def build(self, X: Any) -> Any: ...
+
+    def neighbors(self, idx: int) -> Any: ...
+
+
+# Any rather than Graph: the methods used here differ across nglpy versions
+def _edge_array(graph: Any) -> npt.NDArray[np.int64]:
     """Returns a graph's undirected edges as an (E, 2) int64 array.
 
     Each edge appears once with the smaller index first, and rows are sorted.
@@ -73,8 +85,19 @@ class TopologicalObject(object):
 
     precision = 16
 
+    # Arrays once data is set, but reset() leaves empty lists in them
+    X: Any
+    Y: Any
+    w: Any
+    Xnorm: Any
+
     @staticmethod
-    def aggregate_duplicates(X, Y, aggregator="mean", precision=precision):
+    def aggregate_duplicates(
+        X: npt.NDArray[Any],
+        Y: npt.NDArray[Any],
+        aggregator: str | Callable[[npt.NDArray[Any]], Any] = "mean",
+        precision: int = precision,
+    ) -> tuple[npt.NDArray[Any], npt.NDArray[Any]]:
         """A function that will attempt to collapse duplicates in domain
             space, X, by aggregating values over the range space, Y.
 
@@ -162,12 +185,12 @@ class TopologicalObject(object):
 
     def __init__(
         self,
-        graph=None,
-        gradient="steepest",
-        normalization=None,
-        aggregator=None,
-        debug=False,
-    ):
+        graph: Graph | None = None,
+        gradient: str = "steepest",
+        normalization: str | None = None,
+        aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
+        debug: bool = False,
+    ) -> None:
         super(TopologicalObject, self).__init__()
         self.reset()
 
@@ -179,7 +202,7 @@ class TopologicalObject(object):
         self.debug = debug
         self.aggregator = aggregator
 
-    def reset(self):
+    def reset(self) -> None:
         """Empties all internal storage containers
 
 
@@ -194,7 +217,9 @@ class TopologicalObject(object):
 
         self.Xnorm = []
 
-    def __set_data(self, X, Y, w=None):
+    def __set_data(
+        self, X: npt.NDArray[Any], Y: npt.NDArray[Any], w: npt.ArrayLike | None = None
+    ) -> None:
         """Internally assigns the input data and normalizes it
         according to the user's specifications
         @ In, X, an m-by-n array of values specifying m
@@ -226,7 +251,12 @@ class TopologicalObject(object):
         else:
             self.Xnorm = np.array(self.X)
 
-    def build(self, X, Y, w=None):
+    def build(
+        self,
+        X: npt.NDArray[Any] | None,
+        Y: npt.NDArray[Any] | None,
+        w: npt.ArrayLike | None = None,
+    ) -> None:
         """Assigns data to this object and builds the requested topological
             structure
 
@@ -267,7 +297,7 @@ class TopologicalObject(object):
             end = time.perf_counter()
             sys.stdout.write("%f s\n" % (end - start))
 
-    def load_data_and_build(self, filename, delimiter=","):
+    def load_data_and_build(self, filename: str, delimiter: str = ",") -> None:
         """Convenience function for directly working with a data file.
 
         This opens a file and reads the data into an array, sets the data as an
@@ -291,7 +321,11 @@ class TopologicalObject(object):
 
         self.build(X=X, Y=Y)
 
-    def get_normed_x(self, rows=None, cols=None):
+    def get_normed_x(
+        self,
+        rows: int | Iterable[int] | None = None,
+        cols: int | Sequence[int] | None = None,
+    ) -> npt.NDArray[Any]:
         """Returns the normalized input data requested by the user.
 
 
@@ -316,14 +350,18 @@ class TopologicalObject(object):
         if cols is None:
             cols = list(range(0, self.get_dimensionality()))
 
-        if not hasattr(rows, "__iter__"):
+        if not isinstance(rows, Iterable):
             rows = [rows]
         rows = sorted(list(set(rows)))
 
         retValue = self.Xnorm[rows, :]
         return retValue[:, cols]
 
-    def get_x(self, rows=None, cols=None):
+    def get_x(
+        self,
+        rows: int | Iterable[int] | None = None,
+        cols: int | Sequence[int] | None = None,
+    ) -> npt.NDArray[Any] | list[Any]:
         """Returns the input data requested by the user
 
 
@@ -347,7 +385,7 @@ class TopologicalObject(object):
         if cols is None:
             cols = list(range(0, self.get_dimensionality()))
 
-        if not hasattr(rows, "__iter__"):
+        if not isinstance(rows, Iterable):
             rows = [rows]
         rows = sorted(list(set(rows)))
 
@@ -356,7 +394,9 @@ class TopologicalObject(object):
             return []
         return retValue[:, cols]
 
-    def get_y(self, indices=None):
+    def get_y(
+        self, indices: int | Iterable[int] | None = None
+    ) -> npt.NDArray[Any] | list[Any]:
         """Returns the output data requested by the user
 
         Parameters
@@ -374,7 +414,7 @@ class TopologicalObject(object):
         if indices is None:
             indices = list(range(0, self.get_sample_size()))
         else:
-            if not hasattr(indices, "__iter__"):
+            if not isinstance(indices, Iterable):
                 indices = [indices]
             indices = sorted(list(set(indices)))
 
@@ -382,7 +422,9 @@ class TopologicalObject(object):
             return []
         return self.Y[indices]
 
-    def get_weights(self, indices=None):
+    def get_weights(
+        self, indices: Iterable[int] | None = None
+    ) -> npt.NDArray[Any] | list[Any]:
         """Returns the weights requested by the user
 
         Parameters
@@ -406,7 +448,7 @@ class TopologicalObject(object):
             return []
         return self.w[indices]
 
-    def get_sample_size(self):
+    def get_sample_size(self) -> int:
         """Returns the number of samples in the input data
 
 
@@ -418,7 +460,7 @@ class TopologicalObject(object):
         """
         return len(self.Y)
 
-    def get_dimensionality(self):
+    def get_dimensionality(self) -> int:
         """Returns the dimensionality of the input space of the input data
 
 
@@ -430,7 +472,7 @@ class TopologicalObject(object):
         """
         return self.X.shape[1]
 
-    def get_neighbors(self, idx):
+    def get_neighbors(self, idx: int) -> list[int]:
         """Returns a list of neighbors for the specified index
 
 
@@ -447,7 +489,7 @@ class TopologicalObject(object):
         """
         return self.graph.neighbors(int(idx))
 
-    def check_duplicates(self):
+    def check_duplicates(self) -> None:
         """Function to test whether duplicates exist in the input or output
         space.
 
