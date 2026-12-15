@@ -5,9 +5,11 @@
 #include <string>
 #include <utility>
 
-// Per thread, so constructors running concurrently without the GIL do not
-// race on it
-static thread_local bool globalVerbosity = false;
+// One variable shared by every source file (C++17 inline), with a separate
+// value per thread so constructors running concurrently without the GIL do
+// not race on it. Each constructor sets it on the thread doing the build.
+inline thread_local bool globalVerbosity = false;
+
 /**
  * Helper method that optionally prints a message depending on the verbosity
  * of this object
