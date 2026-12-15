@@ -1,5 +1,9 @@
 name: Test
-on: [push]
+on:
+  # Tags run these tests through the release workflow instead
+  push:
+    branches: ["**"]
+  workflow_call:
 jobs:
   tests:
     name: ${{ matrix.name }}
