@@ -47,6 +47,7 @@ class MorseComplex(TopologicalObject):
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
+        The weights of duplicate samples are summed into one weight.
     debug : bool
         An optional boolean flag for whether debugging output should be enabled.
 
@@ -166,6 +167,7 @@ class MorseComplex(TopologicalObject):
     ) -> None:
         Y = morse_smale_complex.Y
         X = morse_smale_complex.Xnorm
+        w = morse_smale_complex.w
         N = len(Y) - 1
         complex_type = "Stable"
 
@@ -174,6 +176,7 @@ class MorseComplex(TopologicalObject):
         if negate:
             Y = -Y[::-1]
             X = X[::-1]
+            w = w[::-1]
             complex_type = "Unstable"
             edges = N - edges
 
@@ -186,7 +189,7 @@ class MorseComplex(TopologicalObject):
             Y,
             str(morse_smale_complex.gradient),
             str(morse_smale_complex.simplification),
-            morse_smale_complex.w,
+            w,
             edges,
             morse_smale_complex.debug,
         )
