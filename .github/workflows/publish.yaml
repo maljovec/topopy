@@ -1,9 +1,10 @@
 name: Release
 on:
-  push:
-    tags: ["v*"]
+  # Publishing a release on GitHub, with a new v* tag, is the only way to ship
+  release:
+    types: [published]
 jobs:
-  # Release only a tagged commit that passes the full test suite
+  # Release only a commit that passes the full test suite
   tests:
     uses: ./.github/workflows/test.yaml
 
