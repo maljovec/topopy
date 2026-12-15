@@ -1,12 +1,20 @@
+from __future__ import annotations
+
 import collections
 import json
 import sys
 import time
+from collections.abc import Callable, Iterable, KeysView
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import numpy.typing as npt
 
 from ._topology import MorseComplexFloat
-from .TopologicalObject import TopologicalObject, _edge_array
+from .TopologicalObject import Graph, TopologicalObject, _edge_array
+
+if TYPE_CHECKING:
+    from .MorseSmaleComplex import MorseSmaleComplex
 
 
 class MorseComplex(TopologicalObject):
@@ -46,13 +54,13 @@ class MorseComplex(TopologicalObject):
 
     def __init__(
         self,
-        graph=None,
-        gradient="steepest",
-        normalization=None,
-        simplification="difference",
-        aggregator=None,
-        debug=False,
-    ):
+        graph: Graph | None = None,
+        gradient: str = "steepest",
+        normalization: str | None = None,
+        simplification: str = "difference",
+        aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
+        debug: bool = False,
+    ) -> None:
         super(MorseComplex, self).__init__(
             graph=graph,
             gradient=gradient,
@@ -62,7 +70,7 @@ class MorseComplex(TopologicalObject):
         )
         self.simplification = simplification
 
-    def reset(self):
+    def reset(self) -> None:
         """Empties all internal storage containers
 
 
@@ -82,7 +90,12 @@ class MorseComplex(TopologicalObject):
         # State properties
         self.persistence = 0.0
 
-    def build(self, X, Y, w=None):
+    def build(
+        self,
+        X: npt.NDArray[Any] | None,
+        Y: npt.NDArray[Any] | None,
+        w: npt.ArrayLike | None = None,
+    ) -> None:
         """Assigns data to this object and builds the Morse Complex
 
         Uses an internal graph given in the constructor to build a Morse complex
@@ -148,7 +161,9 @@ class MorseComplex(TopologicalObject):
             end = time.perf_counter()
             sys.stdout.write("%f s\n" % (end - start))
 
-    def _build_for_morse_smale_complex(self, morse_smale_complex, negate=False):
+    def _build_for_morse_smale_complex(
+        self, morse_smale_complex: MorseSmaleComplex, negate: bool = False
+    ) -> None:
         Y = morse_smale_complex.Y
         X = morse_smale_complex.Xnorm
         N = len(Y) - 1
@@ -215,7 +230,7 @@ class MorseComplex(TopologicalObject):
             end = time.perf_counter()
             sys.stdout.write("%f s\n" % (end - start))
 
-    def save(self, filename=None):
+    def save(self, filename: str | None = None) -> None:
         """Saves a constructed Morse Complex in json file
 
         Parameters
@@ -249,13 +264,13 @@ class MorseComplex(TopologicalObject):
     #     elif len(self.Y) > 0:
     #         self.w = np.ones(len(self.Y))*1.0/float(len(self.Y))
 
-    def get_merge_sequence(self):
+    def get_merge_sequence(self) -> dict[int, tuple[float, int, int]]:
         """Returns a data structure holding the ordered merge sequence
-            of extrema simplification
+        of extrema simplification
 
         Returns
         -------
-        dict of int: tuple(float, int, int)
+        ``dict of int: tuple(float, int, int)``
             A dictionary of tuples where the key is the dying extrema and the
             tuple is the the persistence, parent index, and the saddle index
             associated to the dying index, in that order.
@@ -263,7 +278,7 @@ class MorseComplex(TopologicalObject):
         """
         return self.merge_sequence
 
-    def get_partitions(self, persistence=None):
+    def get_partitions(self, persistence: float | None = None) -> dict[int, list[int]]:
         """Returns the partitioned data based on a specified persistence level
 
 
@@ -276,7 +291,7 @@ class MorseComplex(TopologicalObject):
 
         Returns
         -------
-        dict of int: list of int
+        ``dict of int: list of int``
             A dictionary lists where each key is a integer specifying the index
             of the extremum. Each entry will hold a list of indices specifying
             points that are associated to this extremum.
@@ -308,7 +323,7 @@ class MorseComplex(TopologicalObject):
 
         return partitions
 
-    def get_persistence(self):
+    def get_persistence(self) -> float:
         """Retrieves the persistence simplfication level being used for this
         complex
 
@@ -320,7 +335,7 @@ class MorseComplex(TopologicalObject):
         """
         return self.persistence
 
-    def set_persistence(self, p):
+    def set_persistence(self, p: float) -> None:
         """Sets the persistence simplfication level to be used for representing
         this complex
 
@@ -337,7 +352,9 @@ class MorseComplex(TopologicalObject):
         """
         self.persistence = p
 
-    def get_label(self, indices=None):
+    def get_label(
+        self, indices: int | Iterable[int] | None = None
+    ) -> int | np.integer | npt.NDArray[Any] | list[Any]:
         """Returns the label indices requested by the user
 
         Parameters
@@ -372,7 +389,7 @@ class MorseComplex(TopologicalObject):
             return labels[indices][0]
         return labels[indices]
 
-    def get_current_labels(self):
+    def get_current_labels(self) -> KeysView[int]:
         """Returns a list of tuples that specifies the extremum index labels
         associated to each input sample
 
@@ -386,7 +403,7 @@ class MorseComplex(TopologicalObject):
         partitions = self.get_partitions(self.persistence)
         return partitions.keys()
 
-    def get_sample_size(self, key=None):
+    def get_sample_size(self, key: int | None = None) -> int:
         """Returns the number of samples in the input data
 
         Parameters
@@ -407,7 +424,7 @@ class MorseComplex(TopologicalObject):
         else:
             return len(self.get_partitions(self.persistence)[key])
 
-    def get_classification(self, idx):
+    def get_classification(self, idx: int) -> str:
         """Given an index, this function will report whether that sample is a
         local maximum or a regular point.
 
@@ -427,7 +444,7 @@ class MorseComplex(TopologicalObject):
             return "maximum"
         return "regular"
 
-    def to_json(self):
+    def to_json(self) -> str:
         """Writes the complete Morse complex merge hierarchy to a string
 
         Returns

@@ -2,12 +2,15 @@ import collections
 import json
 import sys
 import time
+from collections.abc import Callable, Iterable, KeysView
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from .MorseComplex import MorseComplex
-from .TopologicalObject import TopologicalObject
+from .TopologicalObject import Graph, TopologicalObject
 
 
 class MorseSmaleComplex(TopologicalObject):
@@ -47,13 +50,13 @@ class MorseSmaleComplex(TopologicalObject):
 
     def __init__(
         self,
-        graph=None,
-        gradient="steepest",
-        normalization=None,
-        simplification="difference",
-        aggregator=None,
-        debug=False,
-    ):
+        graph: Graph | None = None,
+        gradient: str = "steepest",
+        normalization: str | None = None,
+        simplification: str = "difference",
+        aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
+        debug: bool = False,
+    ) -> None:
         super(MorseSmaleComplex, self).__init__(
             graph=graph,
             gradient=gradient,
@@ -63,7 +66,7 @@ class MorseSmaleComplex(TopologicalObject):
         )
         self.simplification = simplification
 
-    def reset(self):
+    def reset(self) -> None:
         """Empties all internal storage containers
 
 
@@ -84,7 +87,12 @@ class MorseSmaleComplex(TopologicalObject):
         # State properties
         self.persistence = 0.0
 
-    def build(self, X, Y, w=None):
+    def build(
+        self,
+        X: npt.NDArray[Any] | None,
+        Y: npt.NDArray[Any] | None,
+        w: npt.ArrayLike | None = None,
+    ) -> None:
         """Assigns data to this object and builds the Morse-Smale Complex
 
         Uses an internal graph given in the constructor to build a Morse-Smale
@@ -167,7 +175,7 @@ class MorseSmaleComplex(TopologicalObject):
             end = time.perf_counter()
             sys.stdout.write("%f s\n" % (end - start))
 
-    def save(self, filename=None):
+    def save(self, filename: str | None = None) -> None:
         """Saves a constructed Morse-Smale Complex in json file
 
         Parameters
@@ -201,13 +209,13 @@ class MorseSmaleComplex(TopologicalObject):
     #     elif len(self.Y) > 0:
     #         self.w = np.ones(len(self.Y))*1.0/float(len(self.Y))
 
-    def get_merge_sequence(self):
+    def get_merge_sequence(self) -> dict[int, tuple[float, int, int]]:
         """Returns a data structure holding the ordered merge sequence
-            of extrema simplification
+        of extrema simplification
 
         Returns
         -------
-        dict of int: tuple(float, int, int)
+        ``dict of int: tuple(float, int, int)``
             A dictionary of tuples where the key is the dying extrema and the
             tuple is the the persistence, parent index, and the saddle index
             associated to the dying index, in that order.
@@ -215,7 +223,9 @@ class MorseSmaleComplex(TopologicalObject):
         """
         return self.merge_sequence
 
-    def get_partitions(self, persistence=None):
+    def get_partitions(
+        self, persistence: float | None = None
+    ) -> dict[tuple[int, int], list[int]]:
         """Returns the partitioned data based on a specified persistence level
 
 
@@ -228,7 +238,7 @@ class MorseSmaleComplex(TopologicalObject):
 
         Returns
         -------
-        dict of tuple(int,int): list of int
+        ``dict of tuple(int,int): list of int``
             A dictionary lists where each key is a min-max tuple specifying the
             index of the minimum and maximum, respectively. Each entry will hold
             a list of indices specifying points that are associated to this
@@ -267,7 +277,9 @@ class MorseSmaleComplex(TopologicalObject):
             partitions[key] = sorted(list(set(partitions[key])))
         return partitions
 
-    def get_stable_manifolds(self, persistence=None):
+    def get_stable_manifolds(
+        self, persistence: float | None = None
+    ) -> dict[int, list[int]]:
         """Returns the partitioned data based on a specified persistence level
 
 
@@ -280,7 +292,7 @@ class MorseSmaleComplex(TopologicalObject):
 
         Returns
         -------
-        dict of int: list of int
+        ``dict of int: list of int``
             A dictionary lists where each key is a integer specifying the index
             of the maximum. Each entry will hold a list of indices specifying
             points that are associated to this maximum.
@@ -306,7 +318,9 @@ class MorseSmaleComplex(TopologicalObject):
 
         return partitions
 
-    def get_unstable_manifolds(self, persistence=None):
+    def get_unstable_manifolds(
+        self, persistence: float | None = None
+    ) -> dict[int, list[int]]:
         """Returns the partitioned data based on a specified persistence level
 
 
@@ -319,7 +333,7 @@ class MorseSmaleComplex(TopologicalObject):
 
         Returns
         -------
-        dict of int: list of int
+        ``dict of int: list of int``
             A dictionary lists where each key is a integer specifying the index
             of the minimum. Each entry will hold a list of indices specifying
             points that are associated to this minimum.
@@ -345,7 +359,7 @@ class MorseSmaleComplex(TopologicalObject):
 
         return partitions
 
-    def get_persistence(self):
+    def get_persistence(self) -> float:
         """Retrieves the persistence simplfication level being used for this
         complex
 
@@ -357,7 +371,7 @@ class MorseSmaleComplex(TopologicalObject):
         """
         return self.persistence
 
-    def set_persistence(self, p):
+    def set_persistence(self, p: float) -> None:
         """Sets the persistence simplfication level to be used for representing
         this complex
 
@@ -374,7 +388,9 @@ class MorseSmaleComplex(TopologicalObject):
         """
         self.persistence = p
 
-    def get_label(self, indices=None):
+    def get_label(
+        self, indices: int | Iterable[int] | None = None
+    ) -> tuple[int, int] | None | npt.NDArray[np.object_] | list[Any]:
         """Returns the label pair indices requested by the user
 
         Parameters
@@ -413,7 +429,7 @@ class MorseSmaleComplex(TopologicalObject):
             return labels[0]
         return labels
 
-    def get_current_labels(self):
+    def get_current_labels(self) -> KeysView[tuple[int, int]]:
         """Returns a list of tuples that specifies the min-max index labels
         associated to each input sample
 
@@ -428,7 +444,7 @@ class MorseSmaleComplex(TopologicalObject):
         partitions = self.get_partitions(self.persistence)
         return partitions.keys()
 
-    def get_sample_size(self, key=None):
+    def get_sample_size(self, key: tuple[int, int] | None = None) -> int:
         """Returns the number of samples in the input data
 
         Parameters
@@ -449,7 +465,7 @@ class MorseSmaleComplex(TopologicalObject):
         else:
             return len(self.get_partitions(self.persistence)[key])
 
-    def get_classification(self, idx):
+    def get_classification(self, idx: int) -> str:
         """Given an index, this function will report whether that sample is a
         local minimum, a local maximum, or a regular point.
 
@@ -471,7 +487,7 @@ class MorseSmaleComplex(TopologicalObject):
             return "maximum"
         return "regular"
 
-    def to_json(self):
+    def to_json(self) -> str:
         """Writes the complete Morse-Smale complex merge hierarchy to a string
 
         Returns
@@ -480,7 +496,7 @@ class MorseSmaleComplex(TopologicalObject):
             A string storing the entire merge hierarchy of all minima and maxima
 
         """
-        capsule = {}
+        capsule: dict[str, Any] = {}
         capsule["Hierarchy"] = []
         for (
             dying,

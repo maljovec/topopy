@@ -11,4 +11,18 @@ jobs:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv tool install tox --with tox-uv
-      - run: tox -e style
+      - run: tox -e style,typecheck
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools_scm needs the tags to version the docs
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv tool install tox --with tox-uv
+      - run: tox -e docs

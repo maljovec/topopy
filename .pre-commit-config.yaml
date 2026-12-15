@@ -38,20 +38,16 @@ repos:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
-  - repo: local
-    hooks:
-      - id: mypy
-        name: mypy
-        entry: "mypy --config-file=pyproject.toml"
-        language: system
-        types: [python]
-        require_serial: true
-      # - id: bandit
-      #   name: bandit
-      #   entry: "bandit -r -c pyproject.toml ."
-      #   language: system
-      #   types: [python]
-        # require_serial: true
+  # Type checking runs in tox -e typecheck, where topopy's dependencies are
+  # installed
+  # - repo: local
+  #   hooks:
+  #     - id: bandit
+  #       name: bandit
+  #       entry: "bandit -r -c pyproject.toml ."
+  #       language: system
+  #       types: [python]
+  #       require_serial: true
   - repo: https://github.com/pre-commit/pygrep-hooks
     rev: v1.9.0
     hooks:
