@@ -40,6 +40,7 @@ dependencies = [
 [project.urls]
 Documentation = "https://topopy.readthedocs.io/en/latest/"
 Source = "https://github.com/maljovec/topopy"
+Changelog = "https://github.com/maljovec/topopy/releases"
 
 [tool.bandit]
 skips = ["B101"]
