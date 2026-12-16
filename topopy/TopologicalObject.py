@@ -73,6 +73,7 @@ class TopologicalObject(object):
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
+        The weights of duplicate samples are summed into one weight.
     debug : bool
         An optional boolean flag for whether debugging output should be enabled.
     short_circuit : bool
@@ -126,6 +127,25 @@ class TopologicalObject(object):
             specifying the associated range values. m' <= m.
 
         """
+        X, Y, _ = TopologicalObject._aggregate_duplicates(
+            X, Y, None, aggregator, precision
+        )
+        return X, Y
+
+    @staticmethod
+    def _aggregate_duplicates(
+        X: npt.NDArray[Any],
+        Y: npt.NDArray[Any],
+        w: npt.NDArray[Any] | None,
+        aggregator: str | Callable[[npt.NDArray[Any]], Any] = "mean",
+        precision: int = precision,
+    ) -> tuple[npt.NDArray[Any], npt.NDArray[Any], npt.NDArray[Any] | None]:
+        """Does the work of aggregate_duplicates, also collapsing the weights.
+
+        The weights of duplicate samples are summed, so each unique sample
+        carries the combined weight of the samples it replaces and the total
+        weight is unchanged. A w of None is passed through as None.
+        """
         if callable(aggregator):
             pass
         elif "min" in aggregator.lower():
@@ -152,17 +172,18 @@ class TopologicalObject(object):
                     aggregator
                 )
             )
-            return X, Y
+            return X, Y, w
 
         is_y_multivariate = Y.ndim > 1
 
         X_rounded = X.round(decimals=precision)
-        unique_xs = np.unique(X_rounded, axis=0)
+        unique_xs, inverse = np.unique(X_rounded, axis=0, return_inverse=True)
+        inverse = inverse.reshape(-1)
 
         old_size = len(X_rounded)
         new_size = len(unique_xs)
         if old_size == new_size:
-            return X, Y
+            return X, Y, w
 
         if not is_y_multivariate:
             Y = np.atleast_2d(Y).T
@@ -173,15 +194,19 @@ class TopologicalObject(object):
             "Domain space duplicates caused a data reduction. "
             + "Original size: {} vs. New size: {}".format(old_size, new_size)
         )
-        for col in range(Y.shape[1]):
-            for i, distinct_row in enumerate(unique_xs):
-                filtered_rows = np.all(X_rounded == distinct_row, axis=1)
+        for i in range(new_size):
+            filtered_rows = inverse == i
+            for col in range(Y.shape[1]):
                 reduced_y[i, col] = aggregator(Y[filtered_rows, col])
 
         if not is_y_multivariate:
             reduced_y = reduced_y.flatten()
 
-        return unique_xs, reduced_y
+        reduced_w = None
+        if w is not None:
+            reduced_w = np.bincount(inverse, weights=w, minlength=new_size)
+
+        return unique_xs, reduced_y, reduced_w
 
     def __init__(
         self,
@@ -232,12 +257,18 @@ class TopologicalObject(object):
         """
         self.X = X
         self.Y = Y
-        self.check_duplicates()
-
         if w is not None:
             self.w = np.array(w)
+            if len(self.w) != len(self.X):
+                raise ValueError("w must have one entry per row of X")
         else:
-            self.w = np.ones(len(Y)) * 1.0 / float(len(Y))
+            self.w = None
+        self.check_duplicates()
+
+        # Default weights are set after aggregation so that they cover the
+        # samples left once duplicates are collapsed
+        if self.w is None:
+            self.w = np.ones(len(self.Y)) * 1.0 / float(len(self.Y))
 
         if self.normalization == "feature":
             # This doesn't work with one-dimensional arrays on older
@@ -495,9 +526,9 @@ class TopologicalObject(object):
 
         First, if an aggregator function has been specified, the domain space
         duplicates will be consolidated using the function to generate a new
-        range value for that shared point. Otherwise, it will raise a
-        ValueError. The function will raise a warning if duplicates exist in the
-        output space
+        range value for that shared point, and their weights will be summed
+        into one weight. Otherwise, it will raise a ValueError. The function
+        will raise a warning if duplicates exist in the output space
 
 
         Returns
@@ -507,11 +538,14 @@ class TopologicalObject(object):
         """
 
         if self.aggregator is not None:
-            X, Y = TopologicalObject.aggregate_duplicates(
-                self.X, self.Y, self.aggregator
+            w = self.w if isinstance(self.w, np.ndarray) else None
+            X, Y, w = TopologicalObject._aggregate_duplicates(
+                self.X, self.Y, w, self.aggregator
             )
             self.X = X
             self.Y = Y
+            if w is not None:
+                self.w = w
 
         temp_x = self.X.round(decimals=TopologicalObject.precision)
         unique_xs = len(np.unique(temp_x, axis=0))

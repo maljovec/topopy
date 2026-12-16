@@ -36,6 +36,7 @@ class MergeTree(TopologicalObject):
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
+        The weights of duplicate samples are summed into one weight.
     debug : bool
         An optional boolean flag for whether debugging output should be enabled.
 
