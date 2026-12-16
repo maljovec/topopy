@@ -17,25 +17,16 @@ topopy
         :target: https://github.com/maljovec/topopy/actions
         :alt: Test Suite Results
 
-.. image:: https://www.codefactor.io/repository/github/maljovec/topopy/badge
-        :target: https://www.codefactor.io/repository/github/maljovec/topopy
-        :alt: CodeFactor
 .. image:: https://coveralls.io/repos/github/maljovec/topopy/badge.svg?branch=main
         :target: https://coveralls.io/github/maljovec/topopy?branch=main
         :alt: Coveralls
 .. image:: https://readthedocs.org/projects/topopy/badge/?version=latest
         :target: https://topopy.readthedocs.io/en/latest/?badge=latest
         :alt: ReadTheDocs
-.. image:: https://pyup.io/repos/github/maljovec/topopy/shield.svg
-        :target: https://pyup.io/repos/github/maljovec/topopy/
-        :alt: Pyup
 
-.. image:: https://img.shields.io/badge/code%20style-black-000000.svg
-        :target: https://github.com/psf/black
-        :alt: This code is formatted in black
-.. image:: https://img.shields.io/badge/%20imports-isort-%231674b1?style=flat&labelColor=ef8336
-    :target: https://pycqa.github.io/isort/
-    :alt: This code has its imports sorted with isort
+.. image:: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json
+        :target: https://github.com/astral-sh/ruff
+        :alt: Ruff
 .. image:: https://img.shields.io/badge/License-BSD_3--Clause-blue.svg
         :target: https://opensource.org/licenses/BSD-3-Clause
         :alt: BSD 3-Clause License
