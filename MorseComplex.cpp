@@ -352,10 +352,10 @@ void MorseComplex<T>::ComputeMaximaPersistence()
     }
   }
 
-  map_pfi_pi persistence;
+  merge_queue persistence;
   for (map_pi_pfi_it it = pinv.begin(); it != pinv.end(); ++it)
   {
-    persistence[(*it).second] = (*it).first;
+    persistence.insert(merge_candidate((*it).second, (*it).first));
   }
 
   // compute final persistences - recursively merge smallest persistence
@@ -369,11 +369,10 @@ void MorseComplex<T>::ComputeMaximaPersistence()
     merge[it->first] = it->first;
   }
 
-  map_pfi_pi ptmp;
   map_pi_pfi pinv2;
   while (!persistence.empty())
   {
-    map_pfi_pi_it it = persistence.begin();
+    typename merge_queue::iterator it = persistence.begin();
     int_pair p = (*it).second;
 
     // store old extrema merging pair and persistence
@@ -410,7 +409,8 @@ void MorseComplex<T>::ComputeMaximaPersistence()
         // if the persistence increased insert into the persistence list and
         // merge possible other extrema with smaller persistence values first
         double npers = pers + diff;
-        persistence[std::pair<T, int>(npers, saddleIdx)] = p;
+        persistence.insert(
+            merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
       }
       // otherwise merge the pair
       else
@@ -424,7 +424,6 @@ void MorseComplex<T>::ComputeMaximaPersistence()
           maxHierarchy[p.first].parent = p.second;
           maxHierarchy[p.first].saddle = saddleIdx;
 
-          ptmp[std::pair<T, int>(pers, saddleIdx)] = p;
           pinv2[p] = std::pair<T, int>(pers, saddleIdx);
         }
       }
@@ -470,7 +469,8 @@ void MorseComplex<T>::ComputeMaximaPersistence()
         // if the persistence increased insert into the persistence list and
         // merge possible other extrema with smaller persistence values first
         double npers = newPersistence;
-        persistence[std::pair<T, int>(npers, saddleIdx)] = p;
+        persistence.insert(
+            merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
       }
       // otherwise merge the pair
       else
@@ -484,7 +484,6 @@ void MorseComplex<T>::ComputeMaximaPersistence()
           maxHierarchy[p.first].parent = p.second;
           maxHierarchy[p.first].saddle = saddleIdx;
 
-          ptmp[std::pair<T, int>(pers, saddleIdx)] = p;
           pinv2[p] = std::pair<T, int>(pers, saddleIdx);
         }
       }
@@ -514,7 +513,8 @@ void MorseComplex<T>::ComputeMaximaPersistence()
         // if the persistence increased insert into the persistence list and
         // merge possible other extrema with smaller persistence values first
         double npers = newPersistence;
-        persistence[std::pair<T, int>(npers, saddleIdx)] = p;
+        persistence.insert(
+            merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
       }
       // otherwise merge the pair
       else
@@ -528,7 +528,6 @@ void MorseComplex<T>::ComputeMaximaPersistence()
           maxHierarchy[p.first].parent = p.second;
           maxHierarchy[p.first].saddle = saddleIdx;
 
-          ptmp[std::pair<T, int>(pers, saddleIdx)] = p;
           pinv2[p] = std::pair<T, int>(pers, saddleIdx);
         }
       }

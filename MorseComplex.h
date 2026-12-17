@@ -46,8 +46,11 @@ public:
   typedef typename std::map<int_pair, std::pair<T, int>> map_pi_pfi;
   typedef typename map_pi_pfi::iterator map_pi_pfi_it;
 
-  typedef typename std::map<std::pair<T, int>, int_pair> map_pfi_pi;
-  typedef typename map_pfi_pi::iterator map_pfi_pi_it;
+  // Merge candidates ordered by (persistence, saddle), then by the pair
+  // itself. The pair is part of the key so that pairs sharing a persistence
+  // and saddle are all kept, rather than overwriting one another.
+  typedef typename std::pair<std::pair<T, int>, int_pair> merge_candidate;
+  typedef typename std::set<merge_candidate> merge_queue;
 
   typedef typename std::map<int, Merge<T>> persistence_map;
   typedef typename std::map<int, Merge<T>>::iterator persistence_map_it;
