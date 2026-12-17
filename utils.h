@@ -30,7 +30,7 @@ void DebugTimerStart(time_t &t0, std::string text);
  * on the verbosity of this object
  * @param t0 reference time_t struct that will be used as the start time
  */
-void DebugTimerStop(time_t &t0, std::string text="");
+void DebugTimerStop(time_t &t0, std::string text = "");
 
 /**
  * Method for turning on or off the verbosity
@@ -46,4 +46,4 @@ void ToggleVerbosity(bool on);
  */
 std::pair<int, int> sortedPair(int a, int b);
 
-#endif //UTILS_H
+#endif // UTILS_H

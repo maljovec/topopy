@@ -38,6 +38,11 @@ repos:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v23.1.8
+    hooks:
+      - id: clang-format
+        types_or: [c++]
   # Type checking runs in tox -e typecheck, where topopy's dependencies are
   # installed
   # - repo: local
