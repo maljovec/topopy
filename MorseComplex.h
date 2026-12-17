@@ -1,12 +1,12 @@
 #ifndef MC_H
 #define MC_H
 
+#include <iostream>
+#include <list>
 #include <map>
-#include <vector>
 #include <set>
 #include <sstream>
-#include <list>
-#include <iostream>
+#include <vector>
 
 /**
  * Merge data structure
@@ -14,13 +14,15 @@
  * a floating point value to describe the persistence of a particular
  * point sample labeled as either a local minimum or a local maximum
  */
-template<typename T>
+template <typename T>
 struct Merge
 {
-  Merge() : persistence(-1),saddle(-1),parent(-1) { }
+  Merge() : persistence(-1), saddle(-1), parent(-1) {}
 
   Merge(T pers, int saddleIdx, int parentIdx)
-    : persistence(pers),saddle(saddleIdx),parent(parentIdx) { }
+      : persistence(pers), saddle(saddleIdx), parent(parentIdx)
+  {
+  }
 
   T persistence;
   int saddle;
@@ -32,23 +34,23 @@ struct Merge
  * Stores the hierarchical decomposition of an arbitrary point cloud
  * according to its estimated gradient flow.
  */
-template<typename T>
+template <typename T>
 class MorseComplex
 {
- public:
+public:
   /* Here are a list of typedefs to make things more compact and
    * readable
    */
   typedef std::pair<int, int> int_pair;
 
-  typedef typename std::map< int_pair, std::pair<T,int> > map_pi_pfi;
+  typedef typename std::map<int_pair, std::pair<T, int>> map_pi_pfi;
   typedef typename map_pi_pfi::iterator map_pi_pfi_it;
 
-  typedef typename std::map< std::pair<T,int>, int_pair> map_pfi_pi;
+  typedef typename std::map<std::pair<T, int>, int_pair> map_pfi_pi;
   typedef typename map_pfi_pi::iterator map_pfi_pi_it;
 
-  typedef typename std::map< int, Merge<T> > persistence_map;
-  typedef typename std::map< int, Merge<T> >::iterator persistence_map_it;
+  typedef typename std::map<int, Merge<T>> persistence_map;
+  typedef typename std::map<int, Merge<T>>::iterator persistence_map_it;
 
   /**
    * Constructor that will decompose a passed in dataset, note the user
@@ -69,9 +71,9 @@ class MorseComplex
    *        (TODO consider using a vector< set<int> > here)
    */
   MorseComplex(std::vector<T> &Xin, std::vector<T> &yin,
-       std::string gradientMethod, std::string persistenceType,
-       std::vector<T> &win,
-       std::map< int, std::set<int> > &neighborhoods, bool verbosity=false);
+               std::string gradientMethod, std::string persistenceType,
+               std::vector<T> &win, std::map<int, std::set<int>> &neighborhoods,
+               bool verbosity = false);
 
   /**
    * Returns the number of input dimensions in the associated dataset
@@ -170,7 +172,7 @@ class MorseComplex
   /**
    * Returns a sorted list of persistence values for this complex
    **/
-   std::vector<T> SortedPersistences();
+  std::vector<T> SortedPersistences();
 
   /**
    * Returns a map where the key represents a maximum (maxIdx) and the
@@ -178,27 +180,27 @@ class MorseComplex
    * @param persistence floating point value that optionally simplifies
    *        the topological decomposition before fetching the indices.
    */
-  std::map< int, std::vector<int> > GetPartitions(T persistence);
+  std::map<int, std::vector<int>> GetPartitions(T persistence);
 
- private:
+private:
   /** String identifier specifying how we should compute persistence */
   std::string persistenceType;
 
   /** Input data matrix */
-  std::vector< std::vector<T> > X;
+  std::vector<std::vector<T>> X;
   /** Output data vector */
   std::vector<T> y;
   /** Probability data vector */
   std::vector<T> w;
 
   /** Maps a list of points that are neighbors of the index */
-  std::map< int, std::set<int> > neighbors;
+  std::map<int, std::set<int>> neighbors;
 
   /**
    * Maps an index pair (smaller vakye first) to the distance between
    * the two points represented by these indices
    */
-  std::map< int_pair, T > distances;
+  std::map<int_pair, T> distances;
 
   /**
    * Estimated neighbor gradient flow
@@ -251,7 +253,7 @@ class MorseComplex
   void SteepestEdge();
 
   //////////////////////////////////////////////////////////////////////
-  //Persistence Simplification
+  // Persistence Simplification
 
   /**
    * Creates the full merge hierarchy
@@ -259,4 +261,4 @@ class MorseComplex
   void ComputeMaximaPersistence();
 };
 
-#endif //MC_H
+#endif // MC_H

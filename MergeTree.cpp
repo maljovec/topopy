@@ -3,13 +3,13 @@
 #include "utils.h"
 
 #include <algorithm>
-#include <utility>
-#include <limits>
-#include <sstream>
 #include <cstdlib>
-#include <time.h>
 #include <cstring>
 #include <iterator>
+#include <limits>
+#include <sstream>
+#include <time.h>
+#include <utility>
 
 template <class V>
 class vector_less
@@ -19,20 +19,20 @@ private:
   typedef typename V::value_type value_type;
   vector_less();
 
-  const V& data;
+  const V &data;
+
 public:
-  vector_less(const V& vec) : data(vec) { }
-  bool operator() (const size_type& left, const size_type& right) const
+  vector_less(const V &vec) : data(vec) {}
+  bool operator()(const size_type &left, const size_type &right) const
   {
-    return std::less<value_type> () ( data[left], data[right] );
+    return std::less<value_type>()(data[left], data[right]);
   }
 };
 
-template<typename T>
-MergeTree<T>::MergeTree(std::vector<T> &Xin,
-                        std::vector<T> &yin,
+template <typename T>
+MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
                         std::string gradientMethod,
-                        std::map< int, std::set<int> > &neighborhoods,
+                        std::map<int, std::set<int>> &neighborhoods,
                         bool verbosity)
 {
   globalVerbosity = verbosity;
@@ -43,11 +43,13 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin,
   int M = Xin.size() / yin.size();
   int N = yin.size();
 
-  X = std::vector< std::vector<T> >(M, std::vector<T>(N, 0));
-  for(int n = 0; n < N; n++)
+  X = std::vector<std::vector<T>>(M, std::vector<T>(N, 0));
+  for (int n = 0; n < N; n++)
   {
-    for(int m = 0; m < M; m++)
-      X[m][n] = Xin[n*M+m];
+    for (int m = 0; m < M; m++)
+    {
+      X[m][n] = Xin[n * M + m];
+    }
   }
   y = yin;
   w = std::vector<T>(y.size(), 1);
@@ -59,13 +61,16 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin,
   DebugTimerStart(myTime, "\rSorting data...");
 
   std::vector<int> sortedIndices(N);
-  for ( int i = 0; i < N; i++)
+  for (int i = 0; i < N; i++)
+  {
     sortedIndices[i] = i;
+  }
 
   // Clever, but does not work for some reason:
   // auto comparator = [&yin](int a, int b){ return yin[a] < yin[b]; };
   // std::stable_sort(sortedIndices.begin(), sortedIndices.end(), comparator);
-  std::stable_sort(sortedIndices.begin(), sortedIndices.end(), vector_less< std::vector<T> >(y));
+  std::stable_sort(sortedIndices.begin(), sortedIndices.end(),
+                   vector_less<std::vector<T>>(y));
 
   DebugTimerStop(myTime);
 
@@ -81,9 +86,9 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin,
 
   // This will map the arbitrary representative used by the union-find to the
   // actual next node to be merged from that connected component
-  std::map<int,int> rep_to_node;
+  std::map<int, int> rep_to_node;
 
-  std::map< int, std::vector<int> > augmentedEdgesToLowerNode;
+  std::map<int, std::vector<int>> augmentedEdgesToLowerNode;
 
   // Walk the sorted vertices
   for (int i = 0; i < N; i++)
@@ -106,7 +111,7 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin,
     {
       nodes[idx] = y[idx];
 
-      //Update this new component to see the minimum as its representative
+      // Update this new component to see the minimum as its representative
       rep_to_node[components.Find(idx)] = idx;
     }
     // Two or more connected components are merged
@@ -115,20 +120,21 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin,
       nodes[idx] = y[idx];
 
       for (std::set<int>::iterator it = lowerComponents.begin();
-        it != lowerComponents.end(); it++ )
+           it != lowerComponents.end(); it++)
       {
         int rep = *it;
         int idx2 = rep_to_node[rep];
 
-        std::pair<int, int> newEdge = std::make_pair(idx2,idx);
+        std::pair<int, int> newEdge = std::make_pair(idx2, idx);
         edges.insert(newEdge);
-        if (augmentedEdgesToLowerNode.find(idx2) != augmentedEdgesToLowerNode.end())
+        if (augmentedEdgesToLowerNode.find(idx2) !=
+            augmentedEdgesToLowerNode.end())
         {
           augmentedEdges[newEdge] = augmentedEdgesToLowerNode[idx2];
         }
 
         // Merge
-        components.Union(rep,idx);
+        components.Union(rep, idx);
 
         // Update the new connected component to point to the saddle
         rep = components.Find(rep);
@@ -139,20 +145,21 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin,
     else
     {
       int rep = *(lowerComponents.begin());
-      components.Union(rep,idx);
+      components.Union(rep, idx);
       int idx2 = rep_to_node[rep];
       augmentedEdgesToLowerNode[idx2].push_back(idx);
     }
   }
   DebugTimerStop(myTime);
 
-  root = sortedIndices[N-1];
+  root = sortedIndices[N - 1];
   int treeTopIdx = rep_to_node[components.Find(root)];
   nodes[root] = y[root];
 
-  std::pair<int, int> newEdge = std::make_pair(treeTopIdx,root);
-  edges.insert(std::make_pair(treeTopIdx,root));
-  if (augmentedEdgesToLowerNode.find(treeTopIdx) != augmentedEdgesToLowerNode.end())
+  std::pair<int, int> newEdge = std::make_pair(treeTopIdx, root);
+  edges.insert(std::make_pair(treeTopIdx, root));
+  if (augmentedEdgesToLowerNode.find(treeTopIdx) !=
+      augmentedEdgesToLowerNode.end())
   {
     augmentedEdges[newEdge] = augmentedEdgesToLowerNode[treeTopIdx];
   }
@@ -161,44 +168,44 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin,
   globalVerbosity = false;
 }
 
-template<typename T>
+template <typename T>
 int MergeTree<T>::Dimension()
 {
-  return (int) X.size();
+  return (int)X.size();
 }
 
-template<typename T>
+template <typename T>
 std::set<int> MergeTree<T>::Neighbors(int index)
 {
   return neighbors[index];
 }
 
-template<typename T>
+template <typename T>
 int MergeTree<T>::Size()
 {
   return y.size();
 }
 
-template<typename T>
+template <typename T>
 std::map<int, T> MergeTree<T>::Nodes()
 {
   return nodes;
 }
 
-template<typename T>
+template <typename T>
 int MergeTree<T>::Root()
 {
   return root;
 }
 
-template<typename T>
-std::set< std::pair<int, int> > MergeTree<T>::Edges()
+template <typename T>
+std::set<std::pair<int, int>> MergeTree<T>::Edges()
 {
   return edges;
 }
 
-template<typename T>
-std::map< std::pair<int, int>, std::vector<int> > MergeTree<T>::AugmentedEdges()
+template <typename T>
+std::map<std::pair<int, int>, std::vector<int>> MergeTree<T>::AugmentedEdges()
 {
   return augmentedEdges;
 }

@@ -44,9 +44,11 @@ static std::vector<float> to_vector(const float *data, size_t size)
 static void check_rows(const char *name, size_t rows, size_t expected)
 {
   if (rows != expected)
+  {
     throw nb::value_error((std::string(name) + " must have one entry per row "
-                           "of X")
+                                               "of X")
                               .c_str());
+  }
 }
 
 // Expands the (E, 2) array of undirected edges into the neighborhood map the
@@ -60,7 +62,9 @@ static std::map<int, std::set<int>> to_neighborhoods(const EdgeArray &edges,
     int64_t a = edges(e, 0);
     int64_t b = edges(e, 1);
     if (a < 0 || b < 0 || (size_t)a >= count || (size_t)b >= count)
+    {
       throw nb::index_error("edges must index rows of X");
+    }
     neighborhoods[(int)a].insert((int)b);
     neighborhoods[(int)b].insert((int)a);
   }
@@ -75,8 +79,8 @@ NB_MODULE(_topology, m)
       .def(
           "__init__",
           [](MorseComplexFloat *self, Matrix X, Vector Y,
-             std::string gradientMethod, std::string persistenceType,
-             Vector w, EdgeArray edges, bool verbosity)
+             std::string gradientMethod, std::string persistenceType, Vector w,
+             EdgeArray edges, bool verbosity)
           {
             size_t count = X.shape(0);
             check_rows("Y", Y.shape(0), count);
@@ -98,10 +102,10 @@ NB_MODULE(_topology, m)
           },
           // The generated stub would demand float32/int64 arrays, but any
           // numeric NumPy array is converted on the way in
-          nb::sig("def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
-                  ", gradientMethod: str, persistenceType: str, w: "
-                  NUMERIC_ARRAY ", edges: " INDEX_ARRAY
-                  ", verbosity: bool = False) -> None"),
+          nb::sig(
+              "def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
+              ", gradientMethod: str, persistenceType: str, w: " NUMERIC_ARRAY
+              ", edges: " INDEX_ARRAY ", verbosity: bool = False) -> None"),
           "X"_a, "Y"_a, "gradientMethod"_a, "persistenceType"_a, "w"_a,
           "edges"_a, "verbosity"_a = false)
       .def("to_json", &MorseComplexFloat::to_json);

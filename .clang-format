@@ -1,0 +1,5 @@
+# C++ style for topopy, checked by the clang-format pre-commit hook
+BasedOnStyle: LLVM
+BreakBeforeBraces: Allman
+BreakTemplateDeclarations: Yes
+InsertBraces: true

@@ -13,15 +13,15 @@
  */
 class Singleton
 {
- public:
+public:
   /**
    * Constructor to initialize a Singleton as its own parent and of zero rank.
    * @param _id an integer defining the identifier of this Singleton.
    */
   Singleton(int _id) : id(_id), parent(_id), rank(0) {}
-  int id;                                               /** Id of the element */
-  int parent;                                  /** Id of the element's parent */
-  int rank;                   /** The depth of this element in the Union-Find */
+  int id;     /** Id of the element */
+  int parent; /** Id of the element's parent */
+  int rank;   /** The depth of this element in the Union-Find */
 };
 
 /**
@@ -31,7 +31,7 @@ class Singleton
  */
 class UnionFind
 {
- public:
+public:
   /**
    * Default Constructor acts as an empty initializer.
    */
@@ -93,7 +93,7 @@ class UnionFind
    */
   void GetComponentItems(int rep, std::vector<int> &items);
 
- private:
+private:
   /**
    * The list of singletons, keyed by their identifiers, use of a map allows for
    * arbitrary indices to be used and does not impose a strict ordering from
@@ -102,4 +102,4 @@ class UnionFind
   std::map<int, Singleton *> sets;
 };
 
-#endif //UNION_FIND_H
+#endif // UNION_FIND_H

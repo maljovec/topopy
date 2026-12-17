@@ -1,21 +1,21 @@
 #ifndef MT_H
 #define MT_H
 
+#include <iostream>
+#include <list>
 #include <map>
-#include <vector>
 #include <set>
 #include <sstream>
-#include <list>
-#include <iostream>
+#include <vector>
 
 /**
  * Merge Tree decomposition.
  * Tracks connected components in the sub or super levelsets of a data set.
  */
-template<typename T>
+template <typename T>
 class MergeTree
 {
- public:
+public:
   typedef std::pair<int, int> int_pair;
 
   /**
@@ -32,8 +32,8 @@ class MergeTree
    */
   MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
             std::string gradientMethod,
-            std::map< int, std::set<int> > &neighborhoods,
-            bool verbosity=false);
+            std::map<int, std::set<int>> &neighborhoods,
+            bool verbosity = false);
 
   /**
    * Returns the number of input dimensions in the associated dataset
@@ -46,7 +46,6 @@ class MergeTree
    * @param index integer specifying the unique sample queried
    */
   std::set<int> Neighbors(int index);
-
 
   /**
    * Returns a map where the key represents a critical point in the data and
@@ -71,35 +70,33 @@ class MergeTree
    * the values are sets of indices that are associated to that component
    * before the next merge
    */
-  std::map< int_pair, std::vector<int> > AugmentedEdges();
+  std::map<int_pair, std::vector<int>> AugmentedEdges();
 
   /**
    * Returns the number of sample points in the associated dataset
    */
   int Size();
 
- private:
+private:
+  std::vector<std::vector<T>> X; /** Input data matrix */
+  std::vector<T> y;              /** Output data vector */
+  std::vector<T> w;              /** Probability data vector */
 
-  std::vector< std::vector<T> > X;                      /** Input data matrix */
-  std::vector<T> y;                                    /** Output data vector */
-  std::vector<T> w;                               /** Probability data vector */
+  std::map<int, std::set<int>> neighbors; /** Maps a list of points
+                                           *  that are neighbors of
+                                           *  the index             */
 
-  std::map< int, std::set<int> > neighbors;         /** Maps a list of points
-                                                     *  that are neighbors of
-                                                     *  the index             */
+  int root; /** The root node index of the tree */
 
-  int root;                               /** The root node index of the tree */
+  std::map<int, T> nodes;   /** The nodes on the merge tree */
+  std::set<int_pair> edges; /** The edges connecting the specified nodes */
 
-  std::map<int, T> nodes;                     /** The nodes on the merge tree */
-  std::set<int_pair> edges;      /** The edges connecting the specified nodes */
-
-  std::map< int_pair, std::vector<int> > augmentedEdges; /** Maps how the
-                                                          *  regular vertices
-                                                          *  map to arcs. Each
-                                                          *  arc will have a
-                                                          *  set of indices
-                                                          *  that lie on it.  */
-
+  std::map<int_pair, std::vector<int>> augmentedEdges; /** Maps how the
+                                                        *  regular vertices
+                                                        *  map to arcs. Each
+                                                        *  arc will have a
+                                                        *  set of indices
+                                                        *  that lie on it.  */
 };
 
-#endif //MT_H
+#endif // MT_H
