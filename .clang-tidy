@@ -1,0 +1,43 @@
+# Strict static analysis for topopy's C++, run in CI by the quality workflow.
+# Every family is on and every finding is an error. The few checks turned off
+# would make this code worse, not safer:
+#  - modernize-use-trailing-return-type: a style choice, not a safety one
+#  - cppcoreguidelines-pro-bounds-pointer-arithmetic: the bindings copy each
+#    NumPy buffer as a (pointer, size) range, and C++17 has no std::span
+#  - cppcoreguidelines-pro-bounds-avoid-unchecked-container-access: .at()
+#    would bounds-check every access in the gradient and merge loops, whose
+#    indices come from the validated inputs
+#  - bugprone-easily-swappable-parameters: Merge's (persistence, saddle,
+#    parent) is the natural signature for a plain struct; wrapping each in its
+#    own type would add code without catching a real mistake
+#  - fuchsia-*, google-*, llvm-*, altera-*, abseil-*, android-*, boost-*,
+#    hicpp-*, llvmlibc-*, mpi-*, objc-*, openmp-*, zircon-*: project-specific
+#    conventions or aliases of checks already enabled
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  concurrency-*,
+  cppcoreguidelines-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -bugprone-easily-swappable-parameters
+WarningsAsErrors: "*"
+HeaderFilterRegex: "/(MergeTree|MorseComplex|UnionFind|utils)\\.h$"
+CheckOptions:
+  # Single letters, optionally with a digit (i, j, d, X, r2, d1), are the
+  # clearest names in numeric loops and formulas
+  readability-identifier-length.IgnoredVariableNames: "^[a-zA-Z][0-9]?$"
+  readability-identifier-length.IgnoredParameterNames: "^[a-zA-Z][0-9]?$"
+  readability-identifier-length.IgnoredLoopCounterNames: "^[a-zA-Z][0-9]?$"
+  # Merge and Singleton are plain data structs
+  misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
+  # CPython's own headers come in through Python.h, which nanobind includes
+  misc-include-cleaner.IgnoreHeaders: "python3[^/]*/.*"

@@ -1,64 +1,60 @@
 #include "UnionFind.h"
 
+#include <map>
 #include <stdexcept>
 #include <string>
 
-UnionFind::UnionFind() {}
-
-UnionFind::~UnionFind()
+void UnionFind::MakeSet(int item)
 {
-  for (std::map<int, Singleton *>::iterator iter = sets.begin();
-       iter != sets.end(); iter++)
+  if (sets.find(item) != sets.end())
   {
-    delete iter->second;
-  }
-}
-
-void UnionFind::MakeSet(int id)
-{
-  if (sets.find(id) != sets.end())
-  {
-    throw std::logic_error("Singleton " + std::to_string(id) +
+    throw std::logic_error("Singleton " + std::to_string(item) +
                            " already exists");
   }
-  sets[id] = new Singleton(id);
+  sets.emplace(item, Singleton(item));
 }
 
-int UnionFind::Find(int id)
+int UnionFind::Find(int item)
 {
-  if (sets.find(id) == sets.end())
+  if (sets.find(item) == sets.end())
   {
-    MakeSet(id);
+    MakeSet(item);
   }
 
-  if (sets[id]->parent == id)
+  int root = item;
+  while (sets.at(root).parent != root)
   {
-    return id;
+    root = sets.at(root).parent;
   }
-  else
+
+  // Path compression: point everything on the way up straight at the root
+  while (item != root)
   {
-    return sets[id]->parent = Find(sets[id]->parent);
+    const int next = sets.at(item).parent;
+    sets.at(item).parent = root;
+    item = next;
   }
+  return root;
 }
 
 void UnionFind::Union(int x, int y)
 {
-  int xRoot = Find(x);
-  int yRoot = Find(y);
+  const int xRoot = Find(x);
+  const int yRoot = Find(y);
   if (xRoot == yRoot)
   {
     return;
   }
 
-  if (sets[xRoot]->rank < sets[yRoot]->rank ||
-      (sets[xRoot]->rank < sets[yRoot]->rank && xRoot < yRoot))
+  if (sets.at(xRoot).rank < sets.at(yRoot).rank ||
+      (sets.at(xRoot).rank < sets.at(yRoot).rank && xRoot < yRoot))
   {
-    sets[xRoot]->parent = yRoot;
-    sets[yRoot]->rank = sets[yRoot]->rank + 1;
+    sets.at(xRoot).parent = yRoot;
+    sets.at(yRoot).rank = sets.at(yRoot).rank + 1;
   }
   else
   {
-    sets[yRoot]->parent = xRoot;
-    sets[xRoot]->rank = sets[xRoot]->rank + 1;
+    sets.at(yRoot).parent = xRoot;
+    sets.at(xRoot).rank = sets.at(xRoot).rank + 1;
   }
 }

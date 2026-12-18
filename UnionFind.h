@@ -1,11 +1,7 @@
 #ifndef UNION_FIND_H
 #define UNION_FIND_H
 
-#include <cstdlib>
-#include <iostream>
 #include <map>
-#include <set>
-#include <vector>
 
 /**
  * A singleton class for the encoding an element of the Union-Find data
@@ -18,10 +14,10 @@ public:
    * Constructor to initialize a Singleton as its own parent and of zero rank.
    * @param _id an integer defining the identifier of this Singleton.
    */
-  Singleton(int _id) : id(_id), parent(_id), rank(0) {}
-  int id;     /** Id of the element */
-  int parent; /** Id of the element's parent */
-  int rank;   /** The depth of this element in the Union-Find */
+  explicit Singleton(int _id) : id(_id), parent(_id) {}
+  int id;      /** Id of the element */
+  int parent;  /** Id of the element's parent */
+  int rank{0}; /** The depth of this element in the Union-Find */
 };
 
 /**
@@ -33,29 +29,20 @@ class UnionFind
 {
 public:
   /**
-   * Default Constructor acts as an empty initializer.
-   */
-  UnionFind();
-
-  /**
-   * Destructor will release the memory used to store the subsets of Singletons
-   * stored by this object.
-   */
-  ~UnionFind();
-
-  /**
    * A function to create and store a new Singleton as a new subset.
-   * @param id an integer defining the new Singleton's identifier, should be
+   * @param item an integer defining the new Singleton's identifier, should be
    *        unique.
    */
-  void MakeSet(int id);
+  void MakeSet(int item);
 
   /**
    * A function to find a specified identifier's representative by
-   * recursively searching the parent nodes until a Singleton is its own parent.
-   * @param id an integer identifier for which we want to find a representative.
+   * following the parent nodes until a Singleton is its own parent, then
+   * pointing every Singleton on that path directly at the representative.
+   * @param item an integer identifier for which we want to find a
+   *        representative.
    */
-  int Find(int id);
+  int Find(int item);
 
   /**
    * A function to union two possibly disjoint subsets by first finding their
@@ -73,7 +60,7 @@ private:
    * arbitrary indices to be used and does not impose a strict ordering from
    * zero.
    */
-  std::map<int, Singleton *> sets;
+  std::map<int, Singleton> sets;
 };
 
 #endif // UNION_FIND_H

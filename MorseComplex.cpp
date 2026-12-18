@@ -1,25 +1,30 @@
 #include "MorseComplex.h"
-#include "UnionFind.h"
 #include "utils.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#include <iterator>
-#include <limits>
+#include <ctime>
+#include <list>
+#include <map>
+#include <set>
 #include <sstream>
-#include <time.h>
+#include <string>
 #include <utility>
+#include <vector>
 
-int followChain(int i, std::map<int, int> &merge)
+namespace
 {
-  while (merge[i] != i)
+int followChain(int index, std::map<int, int> &merge)
+{
+  while (merge[index] != index)
   {
-    i = merge[i];
+    index = merge[index];
   }
-  return i;
+  return index;
 }
+} // namespace
 
 template <typename T>
 int MorseComplex<T>::ascending(int index)
@@ -30,80 +35,43 @@ int MorseComplex<T>::ascending(int index)
 template <typename T>
 void MorseComplex<T>::SteepestEdge()
 {
-  for (int i = 0; i < Size(); i++)
-  {
-    neighborFlow.push_back(-1);
-  }
+  neighborFlow.assign(Size(), -1);
 
-  // Store the gradient magnitude of each point's largest ascent/descent
-  //  so we can verify if the next neighbor represents a larger jump.
-  std::vector<T> G = std::vector<T>(Size(), 0);
+  // Store the gradient magnitude of each point's largest ascent so we can
+  //  verify if the next neighbor represents a larger jump.
+  std::vector<T> steepest(Size(), 0);
+
+  // Offers target as the ascent of source along slope. The steeper
+  //  ascent wins; on a tie the larger index wins, where a point with no
+  //  ascent yet counts as its own candidate.
+  const auto offer = [&](int source, int target, double slope)
+  {
+    const int current =
+        neighborFlow[source] == -1 ? source : neighborFlow[source];
+    if (steepest[source] < slope ||
+        (steepest[source] == slope && current < target))
+    {
+      steepest[source] = static_cast<T>(slope);
+      neighborFlow[source] = target;
+    }
+  };
 
   // compute steepest ascending neighbors
-  for (int i = 0; i < (int)Size(); i++)
+  for (int i = 0; i < Size(); i++)
   {
-    std::set<int> Ni = neighbors[i];
-    int j; // An index adjacent to i
-
-    for (std::set<int>::iterator it = Ni.begin(); it != Ni.end(); it++)
+    for (const int j : neighbors[i])
     {
-      j = *it;
-
-      double g = (y[j] - y[i]) / distances[sortedPair(i, j)];
-      // Compare to i's neighborhood
-      if (G[i] < g)
-      {
-        // j is a steeper ascent than current
-        G[i] = g;
-        neighborFlow[i] = j;
-      }
-      else if (G[i] == g && neighborFlow[i] != -1 && neighborFlow[i] < j)
-      {
-        // j is as steep an ascent as current,
-        //  and j is a larger index than current
-        G[i] = g;
-        neighborFlow[i] = j;
-      }
-      else if (G[i] == g && neighborFlow[i] == -1 && i < j)
-      {
-        // j is as steep an ascent as current,
-        //  and current is not set and j is larger than i
-        G[i] = g;
-        neighborFlow[i] = j;
-      }
-
-      // Look to j's neighborhood
-      if (G[j] < -g)
-      {
-        // i is a steeper ascent than current
-        G[j] = -g;
-        neighborFlow[j] = i;
-      }
-      else if (G[j] == -g && neighborFlow[j] != -1 && neighborFlow[j] < i)
-      {
-        // i is as steep an ascent as current,
-        //  and i is a larger index than current
-        G[j] = -g;
-        neighborFlow[j] = i;
-      }
-      else if (G[j] == -g && neighborFlow[j] == -1 && j < i)
-      {
-        // i is as steep an ascent as current,
-        //  and current is not set and i is larger than j
-        G[j] = -g;
-        neighborFlow[j] = i;
-      }
+      const double slope = (y[j] - y[i]) / distances[sortedPair(i, j)];
+      offer(i, j, slope);
+      offer(j, i, -slope);
     }
   }
 
   // compute for each point its maximum based on steepest ascent
-  for (int i = 0; i < Size(); i++)
-  {
-    flow.push_back(-1);
-  }
+  flow.assign(Size(), -1);
 
   // RangeY() scans every point, so compute it once rather than per maximum
-  T rangeY = Size() > 0 ? RangeY() : 0;
+  const T rangeY = Size() > 0 ? RangeY() : 0;
 
   std::list<int> path;
   for (int i = 0; i < Size(); i++)
@@ -112,8 +80,8 @@ void MorseComplex<T>::SteepestEdge()
     //  now
     if (flow[i] == -1)
     {
-      // Recursively trace the upward flow from this point along path,
-      //  until we reach a point that has no upward flow
+      // Trace the upward flow from this point along path, until we reach a
+      //  point that has no upward flow
       path.clear();
       int prev = i;
       while (prev != -1 && flow[prev] == -1)
@@ -132,75 +100,77 @@ void MorseComplex<T>::SteepestEdge()
         ext = flow[prev];
       }
 
-      for (std::list<int>::iterator it = path.begin(); it != path.end(); ++it)
+      for (const int index : path)
       {
-        flow[*it] = ext;
+        flow[index] = ext;
       }
     }
   }
 }
 
 template <typename T>
-void MorseComplex<T>::ComputeMaximaPersistence()
+void MorseComplex<T>::OfferMergePair(map_pi_pfi &pairs, int_pair pair, T pers,
+                                     int saddleIdx)
 {
-  // initial persistences
+  const auto known = pairs.find(pair);
+  if (known != pairs.end())
+  {
+    const T knownPers = known->second.first;
+    const int knownSaddle = known->second.second;
+    if (!(pers < knownPers || (pers == knownPers && knownSaddle < saddleIdx)))
+    {
+      return;
+    }
+    known->second = std::pair<T, int>(pers, saddleIdx);
+  }
+  else
+  {
+    pairs[pair] = std::pair<T, int>(pers, saddleIdx);
+  }
+  maxHierarchy[pair.first].parent = pair.second;
+  maxHierarchy[pair.first].saddle = saddleIdx;
+}
+
+template <typename T>
+typename MorseComplex<T>::map_pi_pfi MorseComplex<T>::InitialMergePairs()
+{
   // store as pairs of extrema such that p.first merges to p.second (e.g.
   // p.second is the max with the larger function value
   map_pi_pfi pinv;
   for (int i = 0; i < Size(); i++)
   {
-    int e1 = flow[i];
-    int saddleIdx;
-
-    std::set<int> Ni = neighbors[i];
-    int j; // An index adjacent to i
-
-    for (std::set<int>::iterator it = Ni.begin(); it != Ni.end(); it++)
+    const int e1 = flow[i];
+    for (const int j : neighbors[i])
     {
-      j = *it;
-
-      int e2 = flow[j];
-      if (e1 != e2)
+      const int e2 = flow[j];
+      if (e1 == e2)
       {
-        // p should have the merging index in the first position and the parent
-        //  in the second
-        int_pair p(e1, e2);
-        if (y[e1] > y[e2] || (y[e1] == y[e2] && e1 > e2))
-        {
-          p.first = e2;
-          p.second = e1;
-        }
-
-        saddleIdx = y[i] < y[j] ? i : j;
-
-        T pers = y[p.first] - y[saddleIdx];
-
-        map_pi_pfi_it it = pinv.find(p);
-        if (it != pinv.end())
-        {
-          T tmpPers = (*it).second.first;
-          int tmpSaddle = (*it).second.second;
-          if (pers < tmpPers || (pers == tmpPers && tmpSaddle < saddleIdx))
-          {
-            (*it).second = std::pair<T, int>(pers, saddleIdx);
-            maxHierarchy[p.first].parent = p.second;
-            maxHierarchy[p.first].saddle = saddleIdx;
-          }
-        }
-        else
-        {
-          pinv[p] = std::pair<T, int>(pers, saddleIdx);
-          maxHierarchy[p.first].parent = p.second;
-          maxHierarchy[p.first].saddle = saddleIdx;
-        }
+        continue;
       }
+
+      // p should have the merging index in the first position and the parent
+      //  in the second
+      int_pair p(e1, e2);
+      if (y[e1] > y[e2] || (y[e1] == y[e2] && e1 > e2))
+      {
+        p.first = e2;
+        p.second = e1;
+      }
+
+      const int saddleIdx = y[i] < y[j] ? i : j;
+      OfferMergePair(pinv, p, y[p.first] - y[saddleIdx], saddleIdx);
     }
   }
+  return pinv;
+}
 
+template <typename T>
+void MorseComplex<T>::ComputeMaximaPersistence()
+{
   merge_queue persistence;
-  for (map_pi_pfi_it it = pinv.begin(); it != pinv.end(); ++it)
+  for (const auto &pair : InitialMergePairs())
   {
-    persistence.insert(merge_candidate((*it).second, (*it).first));
+    persistence.insert(merge_candidate(pair.second, pair.first));
   }
 
   // compute final persistences - recursively merge smallest persistence
@@ -208,22 +178,21 @@ void MorseComplex<T>::ComputeMaximaPersistence()
 
   // First, set each maximum to merge into itself
   std::map<int, int> merge;
-  for (persistence_map_it it = maxHierarchy.begin(); it != maxHierarchy.end();
-       it++)
+  for (const auto &maximum : maxHierarchy)
   {
-    merge[it->first] = it->first;
+    merge[maximum.first] = maximum.first;
   }
 
   map_pi_pfi pinv2;
   while (!persistence.empty())
   {
-    typename merge_queue::iterator it = persistence.begin();
-    int_pair p = (*it).second;
+    const auto next = persistence.begin();
+    int_pair p = next->second;
 
     // store old extrema merging pair and persistence
-    int_pair pold = p;
-    double pers = (*it).first.first;
-    int saddleIdx = (*it).first.second;
+    const int_pair pold = p;
+    const double pers = next->first.first;
+    const int saddleIdx = next->first.second;
 
     // find new marging pair, based on possible previous merges
     // make sure that p.first is the less significant extrema as before
@@ -236,7 +205,7 @@ void MorseComplex<T>::ComputeMaximaPersistence()
     }
 
     // remove current merge pair from list
-    persistence.erase(it);
+    persistence.erase(next);
 
     // are the extrema already merged?
     if (p.first == p.second)
@@ -246,29 +215,24 @@ void MorseComplex<T>::ComputeMaximaPersistence()
 
     // check if there is new merge pair with increased persistence (or same
     //  persistence and a larger index maximum)
-    T diff = y[p.first] - y[pold.first];
+    const T diff = y[p.first] - y[pold.first];
     if (diff > 0 || (diff == 0 && p.first > pold.first))
     {
       // if the persistence increased insert into the persistence list and
       // merge possible other extrema with smaller persistence values first
-      double npers = pers + diff;
+      const double npers = pers + diff;
       persistence.insert(
           merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
     }
-    // otherwise merge the pair
-    else
+    // otherwise merge the pair, unless it has been merged before
+    else if (pinv2.find(p) == pinv2.end())
     {
-      // check if the pair has not been previously merged
-      map_pi_pfi_it invIt = pinv2.find(p);
-      if (pinv2.end() == invIt)
-      {
-        merge[p.first] = p.second;
-        maxHierarchy[p.first].persistence = pers;
-        maxHierarchy[p.first].parent = p.second;
-        maxHierarchy[p.first].saddle = saddleIdx;
+      merge[p.first] = p.second;
+      maxHierarchy[p.first].persistence = pers;
+      maxHierarchy[p.first].parent = p.second;
+      maxHierarchy[p.first].saddle = saddleIdx;
 
-        pinv2[p] = std::pair<T, int>(pers, saddleIdx);
-      }
+      pinv2[p] = std::pair<T, int>(pers, saddleIdx);
     }
   }
 }
@@ -276,18 +240,18 @@ void MorseComplex<T>::ComputeMaximaPersistence()
 template <typename T>
 MorseComplex<T>::MorseComplex(std::vector<T> &Xin, std::vector<T> &yin,
                               std::map<int, std::set<int>> &neighborhoods)
+    : y(yin)
 {
-  int M = Xin.size() / yin.size();
-  int N = yin.size();
+  const int M = Xin.size() / yin.size();
+  const int N = yin.size();
 
   X = std::vector<std::vector<T>>(M, std::vector<T>(N, 0));
-  y = yin;
 
   for (int n = 0; n < N; n++)
   {
     for (int m = 0; m < M; m++)
     {
-      X[m][n] = Xin[n * M + m];
+      X[m][n] = Xin[(n * M) + m];
     }
   }
 
@@ -303,19 +267,12 @@ void MorseComplex<T>::computeDistances()
 {
   distances.clear();
 
-  int i, j;
-  std::set<int> Ni;
-  int dims = Dimension();
-
-  for (std::map<int, std::set<int>>::iterator it = neighbors.begin();
-       it != neighbors.end(); it++)
+  const int dims = Dimension();
+  for (const auto &neighborhood : neighbors)
   {
-    i = it->first;
-    Ni = it->second;
-
-    for (std::set<int>::iterator it = Ni.begin(); it != Ni.end(); it++)
+    const int i = neighborhood.first;
+    for (const int j : neighborhood.second)
     {
-      j = *it;
       T dist = 0;
       for (int d = 0; d < dims; d++)
       {
@@ -332,7 +289,7 @@ void MorseComplex<T>::computeDistances()
 template <typename T>
 int MorseComplex<T>::Dimension()
 {
-  return (int)X.size();
+  return static_cast<int>(X.size());
 }
 
 template <typename T>
@@ -374,23 +331,22 @@ T MorseComplex<T>::RangeY()
 template <typename T>
 std::string MorseComplex<T>::to_json()
 {
-  persistence_map_it it;
   std::stringstream stream;
 
   stream << "{\"Hierarchy\":[";
-  for (it = maxHierarchy.begin(); it != maxHierarchy.end(); it++)
+  for (auto entry = maxHierarchy.begin(); entry != maxHierarchy.end(); entry++)
   {
-    if (it != maxHierarchy.begin())
+    if (entry != maxHierarchy.begin())
     {
       stream << ",";
     }
-    stream << "{\"Persistence\":" << it->second.persistence
-           << ",\"Dying\":" << it->first
-           << ",\"Surviving\":" << it->second.parent
-           << ",\"Saddle\":" << it->second.saddle << "}";
+    stream << "{\"Persistence\":" << entry->second.persistence
+           << ",\"Dying\":" << entry->first
+           << ",\"Surviving\":" << entry->second.parent
+           << ",\"Saddle\":" << entry->second.saddle << "}";
   }
   stream << "],\"Partitions\":[";
-  for (std::vector<int>::iterator i = flow.begin(); i != flow.end(); i++)
+  for (auto i = flow.begin(); i != flow.end(); i++)
   {
     if (i != flow.begin())
     {

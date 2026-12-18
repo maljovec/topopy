@@ -16,7 +16,7 @@ template <typename T>
 class MergeTree
 {
 public:
-  typedef std::pair<int, int> int_pair;
+  using int_pair = std::pair<int, int>;
 
   /**
    * Constructor that will decompose a passed in dataset, note the user passes
