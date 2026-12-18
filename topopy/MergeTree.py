@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import sys
+import logging
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
@@ -13,6 +13,8 @@ from .TopologicalObject import Graph, TopologicalObject, _edge_array
 
 if TYPE_CHECKING:
     from .ContourTree import ContourTree
+
+logger = logging.getLogger(__name__)
 
 
 class MergeTree(TopologicalObject):
@@ -37,8 +39,9 @@ class MergeTree(TopologicalObject):
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
         The weights of duplicate samples are summed into one weight.
-    debug : bool
-        An optional boolean flag for whether debugging output should be enabled.
+    debug : bool, optional
+        Deprecated and ignored. Build steps and their durations are logged at
+        DEBUG on the ``topopy`` loggers instead.
 
     """
 
@@ -48,7 +51,7 @@ class MergeTree(TopologicalObject):
         gradient: str = "steepest",
         normalization: str | None = None,
         aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
-        debug: bool = False,
+        debug: bool | None = None,
     ) -> None:
         """Empties all internal storage containers
 
@@ -128,23 +131,18 @@ class MergeTree(TopologicalObject):
         """
         super(MergeTree, self).build(X, Y, w)
 
-        if self.debug:
-            sys.stdout.write("Merge Tree Computation: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         self.__tree = MergeTreeFloat(
             self.Xnorm,
             np.asarray(self.Y),
             str(self.gradient),
             _edge_array(self.graph),
-            self.debug,
         )
 
         self._internal_build()
 
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug("Merge Tree Computation: %.3f s", time.perf_counter() - start)
 
     def _build_for_contour_tree(
         self, contour_tree: ContourTree, negate: bool = False
@@ -152,12 +150,8 @@ class MergeTree(TopologicalObject):
         """A helper function that will reduce duplication of data by
         reusing the parent contour tree's parameters and data
         """
-        if self.debug:
-            tree_type = "Join"
-            if negate:
-                tree_type = "Split"
-            sys.stdout.write("{} Tree Computation: ".format(tree_type))
-            start = time.perf_counter()
+        tree_type = "Split" if negate else "Join"
+        start = time.perf_counter()
 
         Y = contour_tree.Y
         if negate:
@@ -168,9 +162,8 @@ class MergeTree(TopologicalObject):
             Y,
             str(contour_tree.gradient),
             _edge_array(contour_tree.graph),
-            self.debug,
         )
         self._internal_build()
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug(
+            "%s Tree Computation: %.3f s", tree_type, time.perf_counter() - start
+        )

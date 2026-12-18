@@ -29,28 +29,9 @@ def graph():
 
 @pytest.fixture
 def ct(X, Y, graph):
-    ct = topopy.ContourTree(graph=graph, debug=False)
+    ct = topopy.ContourTree(graph=graph)
     ct.build(X, Y)
     return ct
-
-
-def test_debug(X, Y, graph, capsys):
-    for short_circuit in [True, False]:
-        ct = topopy.ContourTree(debug=True, short_circuit=short_circuit, graph=graph)
-        ct.build(X, Y)
-
-    output = capsys.readouterr().out
-    for line in [
-        "Graph Preparation:",
-        "Split Tree Computation:",
-        "Join Tree Computation:",
-        "Networkx Tree construction:",
-        "Processing Tree:",
-        "Identifying branches:",
-        "Condensing Graph:",
-        "Sorting Nodes:",
-    ]:
-        assert line in output
 
 
 @pytest.mark.parametrize(

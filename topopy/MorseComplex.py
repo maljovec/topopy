@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import collections
 import json
-import sys
+import logging
 import time
 from collections.abc import Callable, Iterable, KeysView
 from typing import TYPE_CHECKING, Any
@@ -15,6 +15,8 @@ from .TopologicalObject import Graph, TopologicalObject, _edge_array
 
 if TYPE_CHECKING:
     from .MorseSmaleComplex import MorseSmaleComplex
+
+logger = logging.getLogger(__name__)
 
 
 class MorseComplex(TopologicalObject):
@@ -48,8 +50,9 @@ class MorseComplex(TopologicalObject):
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
         The weights of duplicate samples are summed into one weight.
-    debug : bool
-        An optional boolean flag for whether debugging output should be enabled.
+    debug : bool, optional
+        Deprecated and ignored. Build steps and their durations are logged at
+        DEBUG on the ``topopy`` loggers instead.
 
     """
 
@@ -60,7 +63,7 @@ class MorseComplex(TopologicalObject):
         normalization: str | None = None,
         simplification: str = "difference",
         aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
-        debug: bool = False,
+        debug: bool | None = None,
     ) -> None:
         super(MorseComplex, self).__init__(
             graph=graph,
@@ -121,9 +124,7 @@ class MorseComplex(TopologicalObject):
         """
         super(MorseComplex, self).build(X, Y, w)
 
-        if self.debug:
-            sys.stdout.write("Decomposition: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         morse_complex = MorseComplexFloat(
             self.Xnorm,
@@ -132,7 +133,6 @@ class MorseComplex(TopologicalObject):
             str(self.simplification),
             self.w,
             _edge_array(self.graph),
-            self.debug,
         )
         self.__amc = morse_complex
 
@@ -158,9 +158,7 @@ class MorseComplex(TopologicalObject):
 
         self.max_indices = list(self.base_partitions.keys())
 
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug("Decomposition: %.3f s", time.perf_counter() - start)
 
     def _build_for_morse_smale_complex(
         self, morse_smale_complex: MorseSmaleComplex, negate: bool = False
@@ -180,9 +178,7 @@ class MorseComplex(TopologicalObject):
             complex_type = "Unstable"
             edges = N - edges
 
-        if self.debug:
-            sys.stdout.write(complex_type + " Decomposition: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         morse_complex = MorseComplexFloat(
             X,
@@ -191,7 +187,6 @@ class MorseComplex(TopologicalObject):
             str(morse_smale_complex.simplification),
             w,
             edges,
-            morse_smale_complex.debug,
         )
 
         self.persistences = []
@@ -229,9 +224,9 @@ class MorseComplex(TopologicalObject):
 
         self.max_indices = list(self.base_partitions.keys())
 
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug(
+            "%s Decomposition: %.3f s", complex_type, time.perf_counter() - start
+        )
 
     def save(self, filename: str | None = None) -> None:
         """Saves a constructed Morse Complex in json file

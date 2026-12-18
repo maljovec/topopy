@@ -537,32 +537,15 @@ void MorseComplex<T>::ComputeMaximaPersistence()
       // FIXME: implement this & test
     }
   }
-
-  DebugPrint("pers saddleIdx : merged -> parent\n");
-  if (globalVerbosity)
-  {
-    for (map_pi_pfi_it it = pinv2.begin(); it != pinv2.end(); it++)
-    {
-      std::stringstream ss;
-      ss << (*it).second.first << " " << (*it).second.second << ":"
-         << (*it).first.first << " -> " << (*it).first.second << std::endl;
-      DebugPrint(ss.str());
-    }
-  }
 }
 
 template <typename T>
 MorseComplex<T>::MorseComplex(std::vector<T> &Xin, std::vector<T> &yin,
                               std::string gradientMethod,
                               std::string persistenceType, std::vector<T> &win,
-                              std::map<int, std::set<int>> &neighborhoods,
-                              bool verbosity)
+                              std::map<int, std::set<int>> &neighborhoods)
 {
   this->persistenceType = persistenceType;
-  globalVerbosity = verbosity;
-  time_t myTime;
-  DebugTimerStart(myTime, "\rInitializing...");
-
   int M = Xin.size() / yin.size();
   int N = yin.size();
 
@@ -591,23 +574,9 @@ MorseComplex<T>::MorseComplex(std::vector<T> &Xin, std::vector<T> &yin,
 
   neighbors = neighborhoods;
 
-  DebugTimerStop(myTime);
-
-  DebugTimerStart(myTime, "\rComputing distances...");
   computeDistances();
-  DebugTimerStop(myTime);
-  DebugTimerStart(myTime, "\rEstimating integral lines...");
   EstimateIntegralLines(gradientMethod);
-  DebugTimerStop(myTime);
-  DebugTimerStart(myTime, "\rComputing persistence for maxima...\n");
   ComputeMaximaPersistence();
-  DebugTimerStop(myTime);
-  DebugTimerStart(myTime, "\rCleaning up...");
-  DebugTimerStop(myTime);
-  DebugPrint("\rMy work is complete. The Maker would be pleased.");
-
-  // Always reset the global verbosity to false
-  globalVerbosity = false;
 }
 
 template <typename T>

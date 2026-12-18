@@ -35,18 +35,9 @@ def graph():
 
 @pytest.fixture
 def mc(X, Y, graph):
-    mc = topopy.MorseComplex(debug=False, graph=graph)
+    mc = topopy.MorseComplex(graph=graph)
     mc.build(X, Y)
     return mc
-
-
-def test_debug(X, Y, graph, capsys):
-    mc = topopy.MorseComplex(debug=True, graph=graph)
-    mc.build(X, Y)
-
-    output = capsys.readouterr().out
-    assert "Graph Preparation:" in output
-    assert "Decomposition:" in output
 
 
 def test_default(mc):

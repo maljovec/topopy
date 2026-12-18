@@ -80,7 +80,7 @@ NB_MODULE(_topology, m)
           "__init__",
           [](MorseComplexFloat *self, Matrix X, Vector Y,
              std::string gradientMethod, std::string persistenceType, Vector w,
-             EdgeArray edges, bool verbosity)
+             EdgeArray edges)
           {
             size_t count = X.shape(0);
             check_rows("Y", Y.shape(0), count);
@@ -96,7 +96,7 @@ NB_MODULE(_topology, m)
             {
               nb::gil_scoped_release release;
               result.emplace(Xv, Yv, gradientMethod, persistenceType, wv,
-                             neighborhoods, verbosity);
+                             neighborhoods);
             }
             new (self) MorseComplexFloat(std::move(*result));
           },
@@ -105,16 +105,16 @@ NB_MODULE(_topology, m)
           nb::sig(
               "def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
               ", gradientMethod: str, persistenceType: str, w: " NUMERIC_ARRAY
-              ", edges: " INDEX_ARRAY ", verbosity: bool = False) -> None"),
+              ", edges: " INDEX_ARRAY ") -> None"),
           "X"_a, "Y"_a, "gradientMethod"_a, "persistenceType"_a, "w"_a,
-          "edges"_a, "verbosity"_a = false)
+          "edges"_a)
       .def("to_json", &MorseComplexFloat::to_json);
 
   nb::class_<MergeTreeFloat>(m, "MergeTreeFloat")
       .def(
           "__init__",
           [](MergeTreeFloat *self, Matrix X, Vector Y,
-             std::string gradientMethod, EdgeArray edges, bool verbosity)
+             std::string gradientMethod, EdgeArray edges)
           {
             size_t count = X.shape(0);
             check_rows("Y", Y.shape(0), count);
@@ -125,14 +125,13 @@ NB_MODULE(_topology, m)
             std::optional<MergeTreeFloat> result;
             {
               nb::gil_scoped_release release;
-              result.emplace(Xv, Yv, gradientMethod, neighborhoods, verbosity);
+              result.emplace(Xv, Yv, gradientMethod, neighborhoods);
             }
             new (self) MergeTreeFloat(std::move(*result));
           },
           nb::sig("def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
-                  ", gradientMethod: str, edges: " INDEX_ARRAY
-                  ", verbosity: bool = False) -> None"),
-          "X"_a, "Y"_a, "gradientMethod"_a, "edges"_a, "verbosity"_a = false)
+                  ", gradientMethod: str, edges: " INDEX_ARRAY ") -> None"),
+          "X"_a, "Y"_a, "gradientMethod"_a, "edges"_a)
       .def("Nodes", &MergeTreeFloat::Nodes)
       .def("Root", &MergeTreeFloat::Root)
       .def("Edges", &MergeTreeFloat::Edges)

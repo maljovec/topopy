@@ -42,23 +42,9 @@ def graph():
 
 @pytest.fixture
 def msc(X, Y, graph):
-    msc = topopy.MorseSmaleComplex(debug=False, graph=graph)
+    msc = topopy.MorseSmaleComplex(graph=graph)
     msc.build(X, Y)
     return msc
-
-
-def test_debug(X, Y, graph, capsys):
-    msc = topopy.MorseSmaleComplex(debug=True, graph=graph)
-    msc.build(X, Y)
-
-    output = capsys.readouterr().out
-    for line in [
-        "Graph Preparation:",
-        "Decomposition:",
-        "Stable Decomposition:",
-        "Unstable Decomposition:",
-    ]:
-        assert line in output
 
 
 def test_default(msc):
@@ -272,7 +258,6 @@ def test_unstructured():
         normalization=None,
         simplification="difference",
         aggregator=None,
-        debug=False,
     )
     msc.build(X, gerber(X))
 

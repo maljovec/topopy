@@ -1,5 +1,5 @@
 import itertools
-import sys
+import logging
 import time
 import warnings
 from collections.abc import Callable, Iterable, Sequence
@@ -11,6 +11,8 @@ import numpy.typing as npt
 import sklearn.preprocessing
 
 # import nglpy_cuda as ngl
+
+logger = logging.getLogger(__name__)
 
 
 class Graph(Protocol):
@@ -74,8 +76,9 @@ class TopologicalObject(object):
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
         The weights of duplicate samples are summed into one weight.
-    debug : bool
-        An optional boolean flag for whether debugging output should be enabled.
+    debug : bool, optional
+        Deprecated and ignored. Build steps and their durations are logged at
+        DEBUG on the ``topopy`` loggers instead.
     short_circuit : bool
         An optional boolean flag for whether the contour tree should be short
         circuited. Enabling this will speed up the processing by bypassing the
@@ -214,8 +217,15 @@ class TopologicalObject(object):
         gradient: str = "steepest",
         normalization: str | None = None,
         aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
-        debug: bool = False,
+        debug: bool | None = None,
     ) -> None:
+        if debug is not None:
+            # Point at the caller of the class the user constructed
+            warnings.warn(
+                "debug is deprecated; set the topopy logger to DEBUG to see progress",
+                DeprecationWarning,
+                stacklevel=2 if type(self) is TopologicalObject else 3,
+            )
         super(TopologicalObject, self).__init__()
         self.reset()
 
@@ -224,7 +234,6 @@ class TopologicalObject(object):
         self.graph = graph
         self.gradient = gradient
         self.normalization = normalization
-        self.debug = debug
         self.aggregator = aggregator
 
     def reset(self) -> None:
@@ -318,15 +327,11 @@ class TopologicalObject(object):
 
         self.__set_data(X, Y, w)
 
-        if self.debug:
-            sys.stdout.write("Graph Preparation: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         self.graph.build(self.Xnorm)
 
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug("Graph Preparation: %.3f s", time.perf_counter() - start)
 
     def load_data_and_build(self, filename: str, delimiter: str = ",") -> None:
         """Convenience function for directly working with a data file.

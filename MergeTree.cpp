@@ -32,14 +32,8 @@ public:
 template <typename T>
 MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
                         std::string gradientMethod,
-                        std::map<int, std::set<int>> &neighborhoods,
-                        bool verbosity)
+                        std::map<int, std::set<int>> &neighborhoods)
 {
-  globalVerbosity = verbosity;
-  time_t myTime;
-
-  DebugTimerStart(myTime, "\rInitializing...");
-
   int M = Xin.size() / yin.size();
   int N = yin.size();
 
@@ -56,10 +50,6 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
 
   neighbors = neighborhoods;
 
-  DebugTimerStop(myTime);
-
-  DebugTimerStart(myTime, "\rSorting data...");
-
   std::vector<int> sortedIndices(N);
   for (int i = 0; i < N; i++)
   {
@@ -72,17 +62,11 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
   std::stable_sort(sortedIndices.begin(), sortedIndices.end(),
                    vector_less<std::vector<T>>(y));
 
-  DebugTimerStop(myTime);
-
-  DebugTimerStart(myTime, "\rCreating Singletons...");
   UnionFind components;
   for (int i = 0; i < N; i++)
   {
     components.MakeSet(i);
   }
-  DebugTimerStop(myTime);
-
-  DebugTimerStart(myTime, "\rWalking data...");
 
   // This will map the arbitrary representative used by the union-find to the
   // actual next node to be merged from that connected component
@@ -150,7 +134,6 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
       augmentedEdgesToLowerNode[idx2].push_back(idx);
     }
   }
-  DebugTimerStop(myTime);
 
   root = sortedIndices[N - 1];
   int treeTopIdx = rep_to_node[components.Find(root)];
@@ -163,9 +146,6 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
   {
     augmentedEdges[newEdge] = augmentedEdgesToLowerNode[treeTopIdx];
   }
-
-  // Always reset the global verbosity to false
-  globalVerbosity = false;
 }
 
 template <typename T>

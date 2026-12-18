@@ -1,5 +1,5 @@
+import logging
 import operator
-import sys
 import time
 import warnings
 from collections.abc import Callable
@@ -11,6 +11,8 @@ import numpy.typing as npt
 
 from .MergeTree import MergeTree
 from .TopologicalObject import Graph, TopologicalObject
+
+logger = logging.getLogger(__name__)
 
 
 class ContourTree(TopologicalObject):
@@ -35,8 +37,9 @@ class ContourTree(TopologicalObject):
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
         The weights of duplicate samples are summed into one weight.
-    debug : bool
-        An optional boolean flag for whether debugging output should be enabled.
+    debug : bool, optional
+        Deprecated and ignored. Build steps and their durations are logged at
+        DEBUG on the ``topopy`` loggers instead.
     short_circuit : bool
         An optional boolean flag for whether the contour tree should be short
         circuited. Enabling this will speed up the processing by bypassing the
@@ -51,7 +54,7 @@ class ContourTree(TopologicalObject):
         gradient: str = "steepest",
         normalization: str | None = None,
         aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
-        debug: bool = False,
+        debug: bool | None = None,
         short_circuit: bool = True,
     ) -> None:
         super(ContourTree, self).__init__(
@@ -112,8 +115,8 @@ class ContourTree(TopologicalObject):
 
         # Build the join and split trees that we will merge into the
         # contour tree
-        joinTree = MergeTree(debug=self.debug)
-        splitTree = MergeTree(debug=self.debug)
+        joinTree = MergeTree()
+        splitTree = MergeTree()
 
         joinTree._build_for_contour_tree(self, True)
         splitTree._build_for_contour_tree(self, False)
@@ -137,15 +140,11 @@ class ContourTree(TopologicalObject):
         self._identifyBranches()
         self._identifySuperGraph()
 
-        if self.debug:
-            sys.stdout.write("Sorting Nodes: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         self.sortedNodes = sorted(enumerate(self.Y), key=operator.itemgetter(1))
 
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug("Sorting Nodes: %.3f s", time.perf_counter() - start)
 
     def _identifyBranches(self) -> None:
         """A helper function for determining all of the branches in the
@@ -153,9 +152,7 @@ class ContourTree(TopologicalObject):
         constructed and its nodes and edges are populated.
         """
 
-        if self.debug:
-            sys.stdout.write("Identifying branches: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         seen = set()
         self.branches = set()
@@ -173,9 +170,7 @@ class ContourTree(TopologicalObject):
             else:
                 self.branches.add(e2)
 
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug("Identifying branches: %.3f s", time.perf_counter() - start)
 
     def _identifySuperGraph(self) -> None:
         """A helper function for determining the condensed
@@ -187,9 +182,7 @@ class ContourTree(TopologicalObject):
         super arcs.
         """
 
-        if self.debug:
-            sys.stdout.write("Condensing Graph: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         G = nx.DiGraph()
         G.add_edges_from(self.edges)
@@ -257,9 +250,7 @@ class ContourTree(TopologicalObject):
         self.superNodes = G.nodes()
         self.superArcs = G.edges()
 
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug("Condensing Graph: %.3f s", time.perf_counter() - start)
 
     def get_seeds(self, threshold: float) -> list[int]:
         """Returns a list of seed points for isosurface extraction given a
@@ -321,9 +312,7 @@ class ContourTree(TopologicalObject):
         @ Out, nxTree, a networkx.Graph instance matching the
             details of the input tree.
         """
-        if self.debug:
-            sys.stdout.write("Networkx Tree construction: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         nxTree = nx.DiGraph()
         # Merge tree edges are a set; sort them so node order, and with it the
@@ -356,9 +345,7 @@ class ContourTree(TopologicalObject):
             if startNode != endNode:
                 nxTree.add_edge(startNode, endNode)
 
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug("Networkx Tree construction: %.3f s", time.perf_counter() - start)
 
         return nxTree
 
@@ -374,9 +361,7 @@ class ContourTree(TopologicalObject):
             nodes from thisTree are processed
         @ Out, None
         """
-        if self.debug:
-            sys.stdout.write("Processing Tree: ")
-            start = time.perf_counter()
+        start = time.perf_counter()
 
         # Get all of the leaf nodes that are not branches in the other
         # tree
@@ -393,10 +378,6 @@ class ContourTree(TopologicalObject):
 
         while len(leaves) > 0:
             v = leaves.pop()
-
-            # if self.debug:
-            #     sys.stdout.write('\tProcessing {} -> {}\n'
-            #                      .format(v, thisTree.edges(v)[0][1]))
 
             # Take the leaf and edge out of the input tree and place it
             # on the CT
@@ -425,9 +406,6 @@ class ContourTree(TopologicalObject):
             # This is the root node of the other tree
             if thatTree.out_degree(v) == 0:
                 thatTree.remove_node(v)
-                # if self.debug:
-                #     sys.stdout.write('\t\tRemoving root {} from other tree\n'
-                #                      .format(v))
             # This is a "regular" node in the other tree, suppress it
             # there, but be sure to glue the upper and lower portions
             # together
@@ -456,11 +434,6 @@ class ContourTree(TopologicalObject):
 
                 thatTree.remove_node(v)
 
-                # if self.debug:
-                #     sys.stdout.write('\t\tSuppressing {} in other tree and '
-                #                      'gluing {} to {}\n'
-                #                      .format(v, startNode, endNode))
-
             if len(thisTree.nodes()) > 1:
                 leaves = set(
                     [
@@ -472,14 +445,4 @@ class ContourTree(TopologicalObject):
             else:
                 leaves = set()
 
-            # if self.debug:
-            #     myMessage = '\t\tValid leaves: '
-            #     sep = ''
-            #     for leaf in leaves:
-            #         myMessage += sep + str(leaf)
-            #         sep = ','
-            #     sys.stdout.write(myMessage+'\n')
-
-        if self.debug:
-            end = time.perf_counter()
-            sys.stdout.write("%f s\n" % (end - start))
+        logger.debug("Processing Tree: %.3f s", time.perf_counter() - start)
