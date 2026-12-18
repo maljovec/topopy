@@ -169,24 +169,6 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
 }
 
 template <typename T>
-int MergeTree<T>::Dimension()
-{
-  return (int)X.size();
-}
-
-template <typename T>
-std::set<int> MergeTree<T>::Neighbors(int index)
-{
-  return neighbors[index];
-}
-
-template <typename T>
-int MergeTree<T>::Size()
-{
-  return y.size();
-}
-
-template <typename T>
 std::map<int, T> MergeTree<T>::Nodes()
 {
   return nodes;

@@ -26,8 +26,31 @@ jobs:
           name: coverage.${{ matrix.os }}.py3${{ matrix.minor_version }}
           include-hidden-files: true
           path: ./.coverage.py3${{ matrix.minor_version }}
+  cpp-coverage:
+    name: C++ coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv tool install tox --with tox-uv
+      # Clang counts each source line once; GCC also counts template copies
+      # that never run
+      - run: sudo apt-get install -y clang llvm
+      # Runs the tests on an instrumented build and fails if fewer C++ lines
+      # run than the target in tox.ini
+      - run: tox -e cpp-coverage
+        env:
+          CXX: clang++
+          GCOV: llvm-cov gcov
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cpp-coverage
+          path: ./cpp-coverage.lcov
   coverage:
-    needs: tests
+    needs: [tests, cpp-coverage]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -37,10 +60,10 @@ jobs:
       - run: pip install coverage
       - run: |
           coverage combine coverage*/
-          coverage report --fail-under=95
+          coverage report --fail-under=98
           coverage lcov
       - name: publish coverage to Coveralls
         uses: coverallsapp/github-action@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          file: ./coverage.lcov
+          files: ./coverage.lcov ./cpp-coverage/cpp-coverage.lcov

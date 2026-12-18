@@ -22,3 +22,4 @@ topopy.egg-info/*
 .ipynb_checkpoints
 docs/_build
 .python-version
+cpp-coverage.lcov

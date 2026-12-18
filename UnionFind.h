@@ -67,32 +67,6 @@ public:
    */
   void Union(int x, int y);
 
-  /**
-   * A function to count the number of disjoint sets in the Union-Find
-   */
-  int CountComponents();
-
-  /**
-   * A function to get the representatives of each disjoint set in the
-   * Union-Find
-   * @param reps a vector of integers that will be populated by this function
-   *        with a list of identifiers each representing a disjoint set in the
-   *        Union-Find
-   */
-  void GetComponentRepresentatives(std::vector<int> &reps);
-
-  /**
-   * A function to get all of the identifiers associated to a particular
-   * representative.
-   * @param rep an integer defining the identifier of the representative for
-   *        the list of Singleton identifiers. If this value is not actually
-   *        a representative of any subset, then the return list will be empty.
-   * @param items a vector of integers that will be populated by this function
-   *        with a list of identifiers associated to the subset with rep as its
-   *        representative.
-   */
-  void GetComponentItems(int rep, std::vector<int> &items);
-
 private:
   /**
    * The list of singletons, keyed by their identifiers, use of a map allows for

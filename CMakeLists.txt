@@ -10,4 +10,16 @@ nanobind_add_module(_topology NOMINSIZE topology_bindings.cpp
 # utils.h relies on C++17 inline variables
 target_compile_features(_topology PRIVATE cxx_std_17)
 
+# Instrument the extension so tox -e cpp-coverage can measure which C++ lines
+# the tests run; unoptimized, so every line maps to code
+option(TOPOPY_COVERAGE "Build the extension with C++ coverage instrumentation"
+       OFF)
+if(TOPOPY_COVERAGE)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    message(FATAL_ERROR "TOPOPY_COVERAGE needs GCC or Clang")
+  endif()
+  target_compile_options(_topology PRIVATE --coverage -O0)
+  target_link_options(_topology PRIVATE --coverage)
+endif()
+
 install(TARGETS _topology LIBRARY DESTINATION topopy)

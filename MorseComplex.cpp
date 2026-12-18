@@ -653,27 +653,6 @@ int MorseComplex<T>::Size()
   return y.size();
 }
 
-template <typename T>
-void MorseComplex<T>::GetX(int i, T *xi)
-{
-  for (int d = 0; d < Dimension(); d++)
-  {
-    xi[d] = X[d][i];
-  }
-}
-
-template <typename T>
-T MorseComplex<T>::GetX(int i, int j)
-{
-  return X[i][j];
-}
-
-template <typename T>
-T MorseComplex<T>::GetY(int i)
-{
-  return y[i];
-}
-
 // Computed Quantities
 
 template <typename T>
@@ -705,45 +684,6 @@ T MorseComplex<T>::RangeY()
 }
 
 template <typename T>
-T MorseComplex<T>::MinX(int dim)
-{
-  T minX = X[dim][0];
-  for (int i = 1; i < Size(); i++)
-  {
-    minX = minX > X[dim][i] ? X[dim][i] : minX;
-  }
-  return minX;
-}
-
-template <typename T>
-T MorseComplex<T>::MaxX(int dim)
-{
-  T maxX = X[dim][0];
-  for (int i = 1; i < Size(); i++)
-  {
-    maxX = maxX < X[dim][i] ? X[dim][i] : maxX;
-  }
-  return maxX;
-}
-
-template <typename T>
-T MorseComplex<T>::RangeX(int dim)
-{
-  return MaxX(dim) - MinX(dim);
-}
-
-template <typename T>
-int MorseComplex<T>::MaxLabel(int i, T pers)
-{
-  int maxIdx = flow[i];
-  while (maxHierarchy[maxIdx].persistence < pers)
-  {
-    maxIdx = maxHierarchy[maxIdx].parent;
-  }
-  return maxIdx;
-}
-
-template <typename T>
 std::string MorseComplex<T>::to_json()
 {
   persistence_map_it it;
@@ -772,51 +712,6 @@ std::string MorseComplex<T>::to_json()
   }
   stream << "]}";
   return stream.str();
-}
-
-template <typename T>
-std::vector<T> MorseComplex<T>::SortedPersistences()
-{
-  std::set<T> setP;
-  std::vector<T> sortedP;
-  for (persistence_map_it it = maxHierarchy.begin(); it != maxHierarchy.end();
-       it++)
-  {
-    setP.insert(it->second.persistence);
-  }
-  std::copy(setP.begin(), setP.end(), std::back_inserter(sortedP));
-  std::sort(sortedP.begin(), sortedP.end());
-  return sortedP;
-}
-
-template <typename T>
-std::map<int, std::vector<int>> MorseComplex<T>::GetPartitions(T persistence)
-{
-  T minP = SortedPersistences()[0];
-
-  std::map<int, std::vector<int>> partitions;
-  for (int i = 0; i < Size(); i++)
-  {
-    int maxIdx = MaxLabel(i, minP);
-
-    while (maxHierarchy[maxIdx].persistence < persistence &&
-           maxIdx != maxHierarchy[maxIdx].parent)
-    {
-      maxIdx = maxHierarchy[maxIdx].parent;
-    }
-    if (partitions.find(maxIdx) == partitions.end())
-    {
-      partitions[maxIdx] = std::vector<int>();
-      partitions[maxIdx].push_back(maxIdx);
-    }
-
-    if (i != maxIdx)
-    {
-      partitions[maxIdx].push_back(i);
-    }
-  }
-
-  return partitions;
 }
 
 template class MorseComplex<double>;

@@ -12,6 +12,7 @@ import pytest
 
 import topopy
 
+from .graphs import FixedGraph, path_edges
 from .test_functions import generate_test_grid_2d, gerber
 
 GOLD = json.loads((Path(__file__).parent / "mc_gold.json").read_text())
@@ -174,3 +175,14 @@ def test_get_partitions(mc):
 
 def test_get_partitions_before_build():
     assert topopy.MorseComplex().get_partitions() == {}
+
+
+def test_flat_edges_ascend_to_the_larger_index():
+    """Points 1 and 2 have the same value, so 1 flows to 2 and only 2 is a
+    maximum"""
+    X = np.arange(4.0).reshape(-1, 1)
+    Y = np.array([0.0, 1.0, 1.0, 0.0])
+    mc = topopy.MorseComplex(graph=FixedGraph(path_edges(4)))
+    mc.build(X, Y)
+
+    assert dict(mc.base_partitions) == {2: [0, 1, 2, 3]}
