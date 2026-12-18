@@ -15,7 +15,6 @@ topopy.egg-info/*
 *.log
 *.txt
 !CMakeLists.txt
-!docs/requirements.txt
 *tar.gz
 *.json
 .coverage

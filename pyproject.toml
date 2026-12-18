@@ -37,6 +37,13 @@ dependencies = [
 	"nglpy>=1.1.0,<3.0",
 ]
 
+[project.optional-dependencies]
+# What Read the Docs and tox -e docs install to build the documentation
+docs = [
+	"sphinx>=9.2",
+	"sphinx-rtd-theme>=3.1",
+]
+
 [project.urls]
 Documentation = "https://topopy.readthedocs.io/en/latest/"
 Source = "https://github.com/maljovec/topopy"
