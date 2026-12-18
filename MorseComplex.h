@@ -106,84 +106,11 @@ public:
   T RangeY();
 
   /**
-   * Returns the maximum value attained by a specified dimension of the
-   * input space of the associated dataset
-   * @param dim integer specifying the column of data where the
-   *        specified input dimension is stored
-   */
-  T MaxX(int dim);
-
-  /**
-   * Returns the minimum value attained by a specified dimension of the
-   * input space of the associated dataset
-   * @param dim integer specifying the column of data where the
-   *        specified input dimension is stored
-   */
-  T MinX(int dim);
-
-  /**
-   * Returns MaxX(dim)-MinX(dim)
-   * @param dim integer specifying the column of data where the
-   *        specified input dimension is stored
-   */
-  T RangeX(int dim);
-
-  /**
-   * Extracts the input values for a specified sample of the associated
-   * data
-   * @param i integer specifying the row of data where the specified
-   *        sample is stored
-   * @param xi a pointer that will be updated to point at the specified
-   *        data sample
-   */
-  void GetX(int i, T *xi);
-
-  /**
-   * Extracts the input value for a specified sample and dimension of
-   * the associated data
-   * @param i integer specifying the row of data where the specified
-   *        sample is stored
-   * @param j integer specifying the column of data where the specified
-   *        input dimension is stored
-   */
-  T GetX(int i, int j);
-
-  /**
-   * Extracts the scalar output value for a specified sample of the
-   * associated data
-   * @param i integer specifying the row of data where the specified
-   *        sample is stored
-   */
-  T GetY(int i);
-
-  /**
-   * Returns the index of the maximum sample to which sample "i" flows
-   * to at a specified level of persistence simplification
-   * @param i integer specifying the unique sample queried
-   * @param pers floating point value specifying an optional amount of
-   *        simplification to consider when retrieving the maximum index
-   */
-  int MaxLabel(int i, T pers);
-
-  /**
    * Returns a formatted string that can be used to determine the merge
    * hierarchy of the topological decomposition of the associated
    * dataset
    */
   std::string to_json();
-
-  /**
-   * Returns a sorted list of persistence values for this complex
-   **/
-  std::vector<T> SortedPersistences();
-
-  /**
-   * Returns a map where the key represents a maximum (maxIdx) and the
-   * value is a list of associated indices from the input data
-   * @param persistence floating point value that optionally simplifies
-   *        the topological decomposition before fetching the indices.
-   */
-  std::map<int, std::vector<int>> GetPartitions(T persistence);
 
 private:
   /** String identifier specifying how we should compute persistence */

@@ -36,18 +36,6 @@ public:
             bool verbosity = false);
 
   /**
-   * Returns the number of input dimensions in the associated dataset
-   */
-  int Dimension();
-
-  /**
-   * Returns a list of indices marked as neighbors to the specified sample given
-   * given by "index"
-   * @param index integer specifying the unique sample queried
-   */
-  std::set<int> Neighbors(int index);
-
-  /**
    * Returns a map where the key represents a critical point in the data and
    * the value is its function value
    */
@@ -71,11 +59,6 @@ public:
    * before the next merge
    */
   std::map<int_pair, std::vector<int>> AugmentedEdges();
-
-  /**
-   * Returns the number of sample points in the associated dataset
-   */
-  int Size();
 
 private:
   std::vector<std::vector<T>> X; /** Input data matrix */
