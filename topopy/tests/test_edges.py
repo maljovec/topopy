@@ -75,7 +75,6 @@ def test_matches_nglpy():
 # A path through three points
 X = np.array([[0.0], [1.0], [2.0]])
 Y = np.array([0.0, 1.0, 0.0])
-W = np.ones(3)
 EDGES = np.array([[0, 1], [1, 2]], dtype=np.int64)
 
 
@@ -83,20 +82,20 @@ EDGES = np.array([[0, 1], [1, 2]], dtype=np.int64)
 def test_edge_out_of_range(bad):
     edges = np.array(bad, dtype=np.int64)
     with pytest.raises(IndexError):
-        MergeTreeFloat(X, Y, "steepest", edges)
+        MergeTreeFloat(X, Y, edges)
     with pytest.raises(IndexError):
-        MorseComplexFloat(X, Y, "steepest", "difference", W, edges)
+        MorseComplexFloat(X, Y, edges)
 
 
 def test_mismatched_rows():
     with pytest.raises(ValueError):
-        MergeTreeFloat(X, Y[:2], "steepest", EDGES)
+        MergeTreeFloat(X, Y[:2], EDGES)
     with pytest.raises(ValueError):
-        MorseComplexFloat(X, Y, "steepest", "difference", W[:2], EDGES)
+        MorseComplexFloat(X, Y[:2], EDGES)
 
 
 def test_edge_direction_and_order_do_not_matter():
-    tree = MergeTreeFloat(X, Y, "steepest", EDGES)
-    flipped = MergeTreeFloat(X, Y, "steepest", EDGES[::-1, ::-1].copy())
+    tree = MergeTreeFloat(X, Y, EDGES)
+    flipped = MergeTreeFloat(X, Y, EDGES[::-1, ::-1].copy())
     assert tree.Edges() == flipped.Edges()
     assert tree.AugmentedEdges() == flipped.AugmentedEdges()

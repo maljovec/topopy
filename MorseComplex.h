@@ -62,20 +62,12 @@ public:
    * @param Xin flattened vector of input data in row-major order
    * @param yin vector of response values in a one-to-one correspondence
    *        with Xin
-   * @param gradientMethod string identifier for what type of gradient
-   *        estimation method is used
-   * @param persistenceType string identifier for what type of
-   *        persistence computation should be used
-   * @param win vector of probability values in a one-to-one
-   *        correspondence with Xin
    * @param neighborhoods a map where the keys are individual indices
    *        and the values are sets of indices that are connected to
    *        that key index
    *        (TODO consider using a vector< set<int> > here)
    */
   MorseComplex(std::vector<T> &Xin, std::vector<T> &yin,
-               std::string gradientMethod, std::string persistenceType,
-               std::vector<T> &win,
                std::map<int, std::set<int>> &neighborhoods);
 
   /**
@@ -113,15 +105,10 @@ public:
   std::string to_json();
 
 private:
-  /** String identifier specifying how we should compute persistence */
-  std::string persistenceType;
-
   /** Input data matrix */
   std::vector<std::vector<T>> X;
   /** Output data vector */
   std::vector<T> y;
-  /** Probability data vector */
-  std::vector<T> w;
 
   /** Maps a list of points that are neighbors of the index */
   std::map<int, std::set<int>> neighbors;
@@ -162,23 +149,8 @@ private:
    */
   void computeDistances();
 
-  //////////////////////////////////////////////////////////////////////
-  // Gradient estimation Methods
-
   /**
-   * Function that will delegate the gradient estimation to the
-   * appropriate method
-   * @param method
-   */
-  void EstimateIntegralLines(std::string method);
-
-  /**
-   * Implements the Max Flow algorithm (TODO)
-   */
-  void MaxFlow();
-
-  /**
-   * Implements the Steepest Edge algorithm
+   * Estimates each point's integral line by steepest ascent
    */
   void SteepestEdge();
 

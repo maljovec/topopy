@@ -23,9 +23,6 @@ class ContourTree(TopologicalObject):
     ----------
     graph : nglpy.Graph
         A graph object used for determining neighborhoods in gradient estimation
-    gradient : str
-        An optional string specifying the type of gradient estimator to use.
-        Currently the only available option is 'steepest'.
     normalization : str
         An optional string specifying whether the inputs/output should be
         scaled before computing. Currently, two modes are supported 'zscore'
@@ -36,7 +33,6 @@ class ContourTree(TopologicalObject):
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
-        The weights of duplicate samples are summed into one weight.
     debug : bool, optional
         Deprecated and ignored. Build steps and their durations are logged at
         DEBUG on the ``topopy`` loggers instead.
@@ -51,7 +47,6 @@ class ContourTree(TopologicalObject):
     def __init__(
         self,
         graph: Graph | None = None,
-        gradient: str = "steepest",
         normalization: str | None = None,
         aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
         debug: bool | None = None,
@@ -59,7 +54,6 @@ class ContourTree(TopologicalObject):
     ) -> None:
         super(ContourTree, self).__init__(
             graph=graph,
-            gradient=gradient,
             normalization=normalization,
             aggregator=aggregator,
             debug=debug,
@@ -87,12 +81,11 @@ class ContourTree(TopologicalObject):
         self,
         X: npt.NDArray[Any] | None,
         Y: npt.NDArray[Any] | None,
-        w: npt.ArrayLike | None = None,
     ) -> None:
         """Assigns data to this object and builds the Contour Tree
 
         Uses an internal graph given in the constructor to build a contour tree
-        on the passed in data. Weights are currently ignored.
+        on the passed in data.
 
         Parameters
         ----------
@@ -101,17 +94,13 @@ class ContourTree(TopologicalObject):
         Y : np.array
             An m vector of values specifying the output responses corresponding
             to the m samples specified by X
-        w : np.array
-            An optional m vector of values specifying the weights associated to
-            each of the m samples used. Default of None means all points will be
-            equally weighted
 
         Returns
         -------
         None
 
         """
-        super(ContourTree, self).build(X, Y, w)
+        super(ContourTree, self).build(X, Y)
 
         # Build the join and split trees that we will merge into the
         # contour tree

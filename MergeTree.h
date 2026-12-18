@@ -24,14 +24,11 @@ public:
    * @param Xin flattened vector of input data in row-major order
    * @param yin vector of response values in a one-to-one correspondence with
    *        Xin
-   * @param gradientMethod string identifier for what type of gradient
-   *        estimation method is used
    * @param neighborhoods a map where the keys are individual indices and the
    *        values are sets of indices that are connected to that key index
    *       (TODO consider using a vector< set<int> > here)
    */
   MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
-            std::string gradientMethod,
             std::map<int, std::set<int>> &neighborhoods);
 
   /**
@@ -62,7 +59,6 @@ public:
 private:
   std::vector<std::vector<T>> X; /** Input data matrix */
   std::vector<T> y;              /** Output data vector */
-  std::vector<T> w;              /** Probability data vector */
 
   std::map<int, std::set<int>> neighbors; /** Maps a list of points
                                            *  that are neighbors of

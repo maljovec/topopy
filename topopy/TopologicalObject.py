@@ -62,9 +62,6 @@ class TopologicalObject(object):
     ----------
     graph : nglpy.Graph
         A graph object used for determining neighborhoods in gradient estimation
-    gradient : str
-        An optional string specifying the type of gradient estimator to use.
-        Currently the only available option is 'steepest'.
     normalization : str
         An optional string specifying whether the inputs/output should be
         scaled before computing. Currently, two modes are supported 'zscore'
@@ -75,7 +72,6 @@ class TopologicalObject(object):
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
-        The weights of duplicate samples are summed into one weight.
     debug : bool, optional
         Deprecated and ignored. Build steps and their durations are logged at
         DEBUG on the ``topopy`` loggers instead.
@@ -92,7 +88,6 @@ class TopologicalObject(object):
     # Arrays once data is set, but reset() leaves empty lists in them
     X: Any
     Y: Any
-    w: Any
     Xnorm: Any
 
     @staticmethod
@@ -130,25 +125,6 @@ class TopologicalObject(object):
             specifying the associated range values. m' <= m.
 
         """
-        X, Y, _ = TopologicalObject._aggregate_duplicates(
-            X, Y, None, aggregator, precision
-        )
-        return X, Y
-
-    @staticmethod
-    def _aggregate_duplicates(
-        X: npt.NDArray[Any],
-        Y: npt.NDArray[Any],
-        w: npt.NDArray[Any] | None,
-        aggregator: str | Callable[[npt.NDArray[Any]], Any] = "mean",
-        precision: int = precision,
-    ) -> tuple[npt.NDArray[Any], npt.NDArray[Any], npt.NDArray[Any] | None]:
-        """Does the work of aggregate_duplicates, also collapsing the weights.
-
-        The weights of duplicate samples are summed, so each unique sample
-        carries the combined weight of the samples it replaces and the total
-        weight is unchanged. A w of None is passed through as None.
-        """
         if callable(aggregator):
             pass
         elif "min" in aggregator.lower():
@@ -175,7 +151,7 @@ class TopologicalObject(object):
                     aggregator
                 )
             )
-            return X, Y, w
+            return X, Y
 
         is_y_multivariate = Y.ndim > 1
 
@@ -186,7 +162,7 @@ class TopologicalObject(object):
         old_size = len(X_rounded)
         new_size = len(unique_xs)
         if old_size == new_size:
-            return X, Y, w
+            return X, Y
 
         if not is_y_multivariate:
             Y = np.atleast_2d(Y).T
@@ -205,16 +181,11 @@ class TopologicalObject(object):
         if not is_y_multivariate:
             reduced_y = reduced_y.flatten()
 
-        reduced_w = None
-        if w is not None:
-            reduced_w = np.bincount(inverse, weights=w, minlength=new_size)
-
-        return unique_xs, reduced_y, reduced_w
+        return unique_xs, reduced_y
 
     def __init__(
         self,
         graph: Graph | None = None,
-        gradient: str = "steepest",
         normalization: str | None = None,
         aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
         debug: bool | None = None,
@@ -232,7 +203,6 @@ class TopologicalObject(object):
         if graph is None:
             graph = ngl.EmptyRegionGraph()
         self.graph = graph
-        self.gradient = gradient
         self.normalization = normalization
         self.aggregator = aggregator
 
@@ -247,37 +217,20 @@ class TopologicalObject(object):
         """
         self.X = []
         self.Y = []
-        self.w = []
 
         self.Xnorm = []
 
-    def __set_data(
-        self, X: npt.NDArray[Any], Y: npt.NDArray[Any], w: npt.ArrayLike | None = None
-    ) -> None:
+    def __set_data(self, X: npt.NDArray[Any], Y: npt.NDArray[Any]) -> None:
         """Internally assigns the input data and normalizes it
         according to the user's specifications
         @ In, X, an m-by-n array of values specifying m
         n-dimensional samples
         @ In, Y, a m vector of values specifying the output
         responses corresponding to the m samples specified by X
-        @ In, w, an optional m vector of values specifying the
-        weights associated to each of the m samples used. Default of
-        None means all points will be equally weighted
         """
         self.X = X
         self.Y = Y
-        if w is not None:
-            self.w = np.array(w)
-            if len(self.w) != len(self.X):
-                raise ValueError("w must have one entry per row of X")
-        else:
-            self.w = None
         self.check_duplicates()
-
-        # Default weights are set after aggregation so that they cover the
-        # samples left once duplicates are collapsed
-        if self.w is None:
-            self.w = np.ones(len(self.Y)) * 1.0 / float(len(self.Y))
 
         if self.normalization == "feature":
             # This doesn't work with one-dimensional arrays on older
@@ -295,13 +248,12 @@ class TopologicalObject(object):
         self,
         X: npt.NDArray[Any] | None,
         Y: npt.NDArray[Any] | None,
-        w: npt.ArrayLike | None = None,
     ) -> None:
         """Assigns data to this object and builds the requested topological
         structure
 
         Uses an internal graph given in the constructor to build a topological
-        object on the passed in data. Weights are currently ignored.
+        object on the passed in data.
 
         Parameters
         ----------
@@ -310,10 +262,6 @@ class TopologicalObject(object):
         Y : np.array
             An m vector of values specifying the output responses corresponding
             to the m samples specified by X
-        w : np.array
-            An optional m vector of values specifying the weights associated to
-            each of the m samples used. Default of None means all points will be
-            equally weighted
 
         Returns
         -------
@@ -325,7 +273,7 @@ class TopologicalObject(object):
         if X is None or Y is None:
             return
 
-        self.__set_data(X, Y, w)
+        self.__set_data(X, Y)
 
         start = time.perf_counter()
 
@@ -458,32 +406,6 @@ class TopologicalObject(object):
             return []
         return self.Y[indices]
 
-    def get_weights(
-        self, indices: Iterable[int] | None = None
-    ) -> npt.NDArray[Any] | list[Any]:
-        """Returns the weights requested by the user
-
-        Parameters
-        ----------
-        indices : list of int
-            A list of non-negative integers specifying the row indices to return
-
-        Returns
-        -------
-        np.array
-            An array of floating point values specifying the weights associated
-            to the input data rows filtered by the indices input parameter.
-
-        """
-        if indices is None:
-            indices = list(range(0, self.get_sample_size()))
-        else:
-            indices = sorted(list(set(indices)))
-
-        if len(indices) == 0:
-            return []
-        return self.w[indices]
-
     def get_sample_size(self) -> int:
         """Returns the number of samples in the input data
 
@@ -531,8 +453,8 @@ class TopologicalObject(object):
 
         First, if an aggregator function has been specified, the domain space
         duplicates will be consolidated using the function to generate a new
-        range value for that shared point, and their weights will be summed
-        into one weight. Otherwise, it will raise a ValueError. The function
+        range value for that shared point. Otherwise, it will raise a
+        ValueError. The function
         will raise a warning if duplicates exist in the output space
 
 
@@ -543,14 +465,9 @@ class TopologicalObject(object):
         """
 
         if self.aggregator is not None:
-            w = self.w if isinstance(self.w, np.ndarray) else None
-            X, Y, w = TopologicalObject._aggregate_duplicates(
-                self.X, self.Y, w, self.aggregator
+            self.X, self.Y = TopologicalObject.aggregate_duplicates(
+                self.X, self.Y, self.aggregator
             )
-            self.X = X
-            self.Y = Y
-            if w is not None:
-                self.w = w
 
         temp_x = self.X.round(decimals=TopologicalObject.precision)
         unique_xs = len(np.unique(temp_x, axis=0))
