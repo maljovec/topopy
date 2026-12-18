@@ -6,13 +6,20 @@ on:
   workflow_call:
 jobs:
   tests:
-    name: ${{ matrix.name }}
+    name: py3.${{ matrix.minor_version }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        # Test every version on Linux, and smoke test the extension build on
+        # the newest on Windows and macOS
+        os: [ubuntu-latest]
         minor_version: [11, 12, 13, 14, 15]
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: windows-latest
+            minor_version: 15
+          - os: macos-latest
+            minor_version: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
