@@ -22,30 +22,16 @@ class MorseSmaleComplex(TopologicalObject):
     ----------
     graph : nglpy.Graph
         A graph object used for determining neighborhoods in gradient estimation
-    gradient : str
-        An optional string specifying the type of gradient estimator to use.
-        Currently the only available option is 'steepest'.
     normalization : str
         An optional string specifying whether the inputs/output should be
         scaled before computing. Currently, two modes are supported 'zscore'
         and 'feature'. 'zscore' will ensure the data has a mean of zero and a
         standard deviation of 1 by subtracting the mean and dividing by the
         variance. 'feature' scales the data into the unit hypercube.
-    simplification : str
-        An optional string specifying how we will compute the simplification
-        hierarchy. Currently, three modes are supported 'difference',
-        'probability' and 'count'. 'difference' will take the function value
-        difference of the extrema and its closest function valued neighboring
-        saddle (standard persistence simplification), 'probability' will augment
-        this value by multiplying the probability of the extremum and its
-        saddle, and count will order the simplification by the size (number of
-        points) in each manifold such that smaller features will be absorbed
-        into neighboring larger features first.
     aggregator : str
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified.
-        The weights of duplicate samples are summed into one weight.
     debug : bool, optional
         Deprecated and ignored. Build steps and their durations are logged at
         DEBUG on the ``topopy`` loggers instead.
@@ -55,20 +41,16 @@ class MorseSmaleComplex(TopologicalObject):
     def __init__(
         self,
         graph: Graph | None = None,
-        gradient: str = "steepest",
         normalization: str | None = None,
-        simplification: str = "difference",
         aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
         debug: bool | None = None,
     ) -> None:
         super(MorseSmaleComplex, self).__init__(
             graph=graph,
-            gradient=gradient,
             normalization=normalization,
             aggregator=aggregator,
             debug=debug,
         )
-        self.simplification = simplification
 
     def reset(self) -> None:
         """Empties all internal storage containers
@@ -95,12 +77,11 @@ class MorseSmaleComplex(TopologicalObject):
         self,
         X: npt.NDArray[Any] | None,
         Y: npt.NDArray[Any] | None,
-        w: npt.ArrayLike | None = None,
     ) -> None:
         """Assigns data to this object and builds the Morse-Smale Complex
 
         Uses an internal graph given in the constructor to build a Morse-Smale
-        complex on the passed in data. Weights are currently ignored.
+        complex on the passed in data.
 
         Parameters
         ----------
@@ -109,17 +90,13 @@ class MorseSmaleComplex(TopologicalObject):
         Y : np.array
             An m vector of values specifying the output responses corresponding
             to the m samples specified by X
-        w : np.array
-            An optional m vector of values specifying the weights associated to
-            each of the m samples used. Default of None means all points will be
-            equally weighted
 
         Returns
         -------
         None
 
         """
-        super(MorseSmaleComplex, self).build(X, Y, w)
+        super(MorseSmaleComplex, self).build(X, Y)
 
         start = time.perf_counter()
 
@@ -192,21 +169,6 @@ class MorseSmaleComplex(TopologicalObject):
             filename = "morse_smale_complex.json"
         with open(filename, "w") as fp:
             fp.write(self.to_json())
-
-    # Depending on the persistence simplification strategy, this could
-    # alter the hierarchy, so let's remove this feature until further
-    # notice, also the weighting feature is still pretty experimental:
-
-    # def set_weights(self, w=None):
-    #     """ Sets the weights associated to the m input samples
-    #         @ In, w, optional m vector specifying the new weights to
-    #         use for the data points. Default is None and resets the
-    #         weights to be uniform.
-    #     """
-    #     if w is not None:
-    #         self.w = np.array(w)
-    #     elif len(self.Y) > 0:
-    #         self.w = np.ones(len(self.Y))*1.0/float(len(self.Y))
 
     def get_merge_sequence(self) -> dict[int, tuple[float, int, int]]:
         """Returns a data structure holding the ordered merge sequence

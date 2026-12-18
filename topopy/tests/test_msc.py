@@ -100,14 +100,6 @@ def test_get_merge_sequence(msc):
     }
 
 
-def test_get_weights(msc, Y):
-    equal_weights = np.ones(len(Y)) / len(Y)
-
-    np.testing.assert_array_equal(msc.get_weights(), equal_weights)
-    np.testing.assert_array_equal(msc.get_weights(list(range(len(Y)))), equal_weights)
-    np.testing.assert_array_equal(msc.get_weights([]), [])
-
-
 def test_load_data_and_build(msc, X, Y, tmp_path):
     path = tmp_path / "test_file.csv"
     np.savetxt(
@@ -146,7 +138,6 @@ def test_reset(msc):
     assert msc.max_indices == []
     assert msc.X == []
     assert msc.Y == []
-    assert msc.w == []
     assert msc.Xnorm == []
 
 
@@ -253,12 +244,7 @@ def test_unstructured():
             [0.75, 0.6],
         ]
     )
-    msc = topopy.MorseSmaleComplex(
-        gradient="steepest",
-        normalization=None,
-        simplification="difference",
-        aggregator=None,
-    )
+    msc = topopy.MorseSmaleComplex(normalization=None, aggregator=None)
     msc.build(X, gerber(X))
 
     assert len(msc.get_merge_sequence()) == 13

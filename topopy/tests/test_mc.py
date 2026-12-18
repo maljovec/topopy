@@ -76,14 +76,6 @@ def test_get_merge_sequence(mc):
     }
 
 
-def test_get_weights(mc, Y):
-    equal_weights = np.ones(len(Y)) / len(Y)
-
-    np.testing.assert_array_equal(mc.get_weights(), equal_weights)
-    np.testing.assert_array_equal(mc.get_weights(list(range(len(Y)))), equal_weights)
-    np.testing.assert_array_equal(mc.get_weights([]), [])
-
-
 def test_load_data_and_build(mc, X, Y, tmp_path):
     path = tmp_path / "test_file.csv"
     np.savetxt(
@@ -116,7 +108,6 @@ def test_reset(mc):
     assert mc.max_indices == []
     assert mc.X == []
     assert mc.Y == []
-    assert mc.w == []
     assert mc.Xnorm == []
 
 

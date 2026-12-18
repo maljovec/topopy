@@ -102,9 +102,7 @@ Example Usage
     Y = hill(X)
     graph = ngl.EmptyRegionGraph(beta=1.0, relaxed=False, p=2.0)
 
-    msc = topopy.MorseSmaleComplex(graph=graph,
-                                   gradient='steepest',
-                                   normalization='feature')
+    msc = topopy.MorseSmaleComplex(graph=graph, normalization='feature')
     msc.build(X, Y)
     msc.get_partitions()
 

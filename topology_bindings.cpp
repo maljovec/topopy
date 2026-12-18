@@ -78,16 +78,12 @@ NB_MODULE(_topology, m)
   nb::class_<MorseComplexFloat>(m, "MorseComplexFloat")
       .def(
           "__init__",
-          [](MorseComplexFloat *self, Matrix X, Vector Y,
-             std::string gradientMethod, std::string persistenceType, Vector w,
-             EdgeArray edges)
+          [](MorseComplexFloat *self, Matrix X, Vector Y, EdgeArray edges)
           {
             size_t count = X.shape(0);
             check_rows("Y", Y.shape(0), count);
-            check_rows("w", w.shape(0), count);
             std::vector<float> Xv = to_vector(X.data(), X.size());
             std::vector<float> Yv = to_vector(Y.data(), Y.size());
-            std::vector<float> wv = to_vector(w.data(), w.size());
             std::map<int, std::set<int>> neighborhoods =
                 to_neighborhoods(edges, count);
             // Build into a local without the GIL; everything it reads is a
@@ -95,26 +91,21 @@ NB_MODULE(_topology, m)
             std::optional<MorseComplexFloat> result;
             {
               nb::gil_scoped_release release;
-              result.emplace(Xv, Yv, gradientMethod, persistenceType, wv,
-                             neighborhoods);
+              result.emplace(Xv, Yv, neighborhoods);
             }
             new (self) MorseComplexFloat(std::move(*result));
           },
           // The generated stub would demand float32/int64 arrays, but any
           // numeric NumPy array is converted on the way in
-          nb::sig(
-              "def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
-              ", gradientMethod: str, persistenceType: str, w: " NUMERIC_ARRAY
-              ", edges: " INDEX_ARRAY ") -> None"),
-          "X"_a, "Y"_a, "gradientMethod"_a, "persistenceType"_a, "w"_a,
-          "edges"_a)
+          nb::sig("def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
+                  ", edges: " INDEX_ARRAY ") -> None"),
+          "X"_a, "Y"_a, "edges"_a)
       .def("to_json", &MorseComplexFloat::to_json);
 
   nb::class_<MergeTreeFloat>(m, "MergeTreeFloat")
       .def(
           "__init__",
-          [](MergeTreeFloat *self, Matrix X, Vector Y,
-             std::string gradientMethod, EdgeArray edges)
+          [](MergeTreeFloat *self, Matrix X, Vector Y, EdgeArray edges)
           {
             size_t count = X.shape(0);
             check_rows("Y", Y.shape(0), count);
@@ -125,13 +116,13 @@ NB_MODULE(_topology, m)
             std::optional<MergeTreeFloat> result;
             {
               nb::gil_scoped_release release;
-              result.emplace(Xv, Yv, gradientMethod, neighborhoods);
+              result.emplace(Xv, Yv, neighborhoods);
             }
             new (self) MergeTreeFloat(std::move(*result));
           },
           nb::sig("def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
-                  ", gradientMethod: str, edges: " INDEX_ARRAY ") -> None"),
-          "X"_a, "Y"_a, "gradientMethod"_a, "edges"_a)
+                  ", edges: " INDEX_ARRAY ") -> None"),
+          "X"_a, "Y"_a, "edges"_a)
       .def("Nodes", &MergeTreeFloat::Nodes)
       .def("Root", &MergeTreeFloat::Root)
       .def("Edges", &MergeTreeFloat::Edges)

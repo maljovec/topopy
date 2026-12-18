@@ -31,7 +31,6 @@ public:
 
 template <typename T>
 MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
-                        std::string gradientMethod,
                         std::map<int, std::set<int>> &neighborhoods)
 {
   int M = Xin.size() / yin.size();
@@ -46,7 +45,6 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
     }
   }
   y = yin;
-  w = std::vector<T>(y.size(), 1);
 
   neighbors = neighborhoods;
 

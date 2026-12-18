@@ -125,18 +125,7 @@ void MorseComplex<T>::SteepestEdge()
       if (prev == -1)
       {
         ext = path.back();
-        if (this->persistenceType.compare("difference") == 0)
-        {
-          maxHierarchy[ext] = Merge<T>(rangeY, ext, ext);
-        }
-        else if (this->persistenceType.compare("count") == 0)
-        {
-          maxHierarchy[ext] = Merge<T>(Size(), ext, ext);
-        }
-        else if (this->persistenceType.compare("probability") == 0)
-        {
-          maxHierarchy[ext] = Merge<T>(1, ext, ext);
-        }
+        maxHierarchy[ext] = Merge<T>(rangeY, ext, ext);
       }
       else
       {
@@ -148,110 +137,6 @@ void MorseComplex<T>::SteepestEdge()
         flow[*it] = ext;
       }
     }
-  }
-}
-
-// TODO: figure out how to do the probabilistic trace in a Markov chain.
-template <typename T>
-void MorseComplex<T>::MaxFlow()
-{
-  for (int i = 0; i < Size(); i++)
-  {
-    neighborFlow.push_back(-1);
-  }
-
-  T *avgGradient = new T[Dimension()];
-  T *neighborGradient = new T[Dimension()];
-  // compute steepest asc/descending neighbors
-  for (int i = 0; i < Size(); i++)
-  {
-    int actualNeighborCount = 0;
-    for (int d = 0; d < Dimension(); d++)
-    {
-      avgGradient[d] = 0;
-    }
-
-    std::set<int> Ni = neighbors[i];
-    int j; // An index adjacent to i
-
-    for (std::set<int>::iterator it = Ni.begin(); it != Ni.end(); it++)
-    {
-      j = *it;
-
-      T deltaY = (y[j] - y[i]);
-      for (int d = 0; d < Dimension(); d++)
-      {
-        avgGradient[d] +=
-            deltaY / ((X[d][j] - X[d][i]) / distances[sortedPair(i, j)]);
-      }
-      actualNeighborCount++;
-    }
-
-    T *probability = new T[actualNeighborCount];
-    for (int d = 0; d < Dimension(); d++)
-    {
-      avgGradient[d] /= actualNeighborCount;
-    }
-
-    actualNeighborCount = 0;
-    T probabilitySum = 0;
-
-    for (std::set<int>::iterator it = Ni.begin(); it != Ni.end(); it++)
-    {
-      j = *it;
-
-      T dot = 0;
-      for (int d = 0; d < Dimension(); d++)
-      {
-        dot += avgGradient[d] * ((X[d][j] - X[d][i]));
-      }
-      dot = dot < 0 ? 0 : dot;
-      probability[actualNeighborCount] = dot;
-      probabilitySum += dot;
-      actualNeighborCount++;
-    }
-
-    T randomNumber = rand() / (T)RAND_MAX;
-
-    actualNeighborCount = 0;
-    T runningTotal = 0;
-
-    for (std::set<int>::iterator it = Ni.begin(); it != Ni.end(); it++)
-    {
-      j = *it;
-
-      probability[actualNeighborCount] /= probabilitySum;
-      runningTotal += probability[actualNeighborCount];
-      if (randomNumber < runningTotal)
-      {
-        neighborFlow[i] = j;
-      }
-      actualNeighborCount++;
-    }
-    delete[] probability;
-  }
-
-  // Must now compute flow from neighborFlow
-
-  delete[] avgGradient;
-  delete[] neighborGradient;
-}
-
-template <typename T>
-void MorseComplex<T>::EstimateIntegralLines(std::string method)
-{
-  if (method.compare("steepest") == 0)
-  {
-    SteepestEdge();
-  }
-  // else if(method.compare("maxflow") == 0)
-  //   MaxFlow();
-  else
-  {
-    // TODO
-    // These checks can probably be done upfront, so as not to waste computation
-    std::cerr << "Invalid gradient type: " << method << std::endl;
-    exit(1);
   }
 }
 
@@ -277,7 +162,6 @@ void MorseComplex<T>::ComputeMaximaPersistence()
       int e2 = flow[j];
       if (e1 != e2)
       {
-        T pers = 0;
         // p should have the merging index in the first position and the parent
         //  in the second
         int_pair p(e1, e2);
@@ -289,46 +173,7 @@ void MorseComplex<T>::ComputeMaximaPersistence()
 
         saddleIdx = y[i] < y[j] ? i : j;
 
-        if (this->persistenceType.compare("difference") == 0)
-        {
-          pers = y[p.first] - y[saddleIdx];
-        }
-        else if (this->persistenceType.compare("probability") == 0)
-        {
-          T probabilityIntegral = 0.;
-          int count = 0;
-
-          for (int idx = 0; idx < Size(); idx++)
-          {
-            if (flow[idx] == p.first)
-            {
-              probabilityIntegral += w[idx];
-              count++;
-            }
-          }
-          pers = probabilityIntegral;
-          if (count > 0)
-          {
-            pers /= (T)count;
-          }
-        }
-        else if (this->persistenceType.compare("count") == 0)
-        {
-          // TODO: test
-          int count = 0;
-          for (int idx = 0; idx < Size(); idx++)
-          {
-            if (flow[idx] == p.first)
-            {
-              count++;
-            }
-          }
-          pers = count;
-        }
-        else if (this->persistenceType.compare("area") == 0)
-        {
-          // FIXME: implement this & test
-        }
+        T pers = y[p.first] - y[saddleIdx];
 
         map_pi_pfi_it it = pinv.find(p);
         if (it != pinv.end())
@@ -399,183 +244,57 @@ void MorseComplex<T>::ComputeMaximaPersistence()
       continue;
     }
 
-    if (this->persistenceType.compare("difference") == 0)
+    // check if there is new merge pair with increased persistence (or same
+    //  persistence and a larger index maximum)
+    T diff = y[p.first] - y[pold.first];
+    if (diff > 0 || (diff == 0 && p.first > pold.first))
     {
-      // check if there is new merge pair with increased persistence (or same
-      //  persistence and a larger index maximum)
-      T diff = y[p.first] - y[pold.first];
-      if (diff > 0 || (diff == 0 && p.first > pold.first))
-      {
-        // if the persistence increased insert into the persistence list and
-        // merge possible other extrema with smaller persistence values first
-        double npers = pers + diff;
-        persistence.insert(
-            merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
-      }
-      // otherwise merge the pair
-      else
-      {
-        // check if the pair has not been previously merged
-        map_pi_pfi_it invIt = pinv2.find(p);
-        if (pinv2.end() == invIt)
-        {
-          merge[p.first] = p.second;
-          maxHierarchy[p.first].persistence = pers;
-          maxHierarchy[p.first].parent = p.second;
-          maxHierarchy[p.first].saddle = saddleIdx;
-
-          pinv2[p] = std::pair<T, int>(pers, saddleIdx);
-        }
-      }
+      // if the persistence increased insert into the persistence list and
+      // merge possible other extrema with smaller persistence values first
+      double npers = pers + diff;
+      persistence.insert(
+          merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
     }
-    else if (this->persistenceType.compare("probability") == 0)
+    // otherwise merge the pair
+    else
     {
-      T newPersistence = 0;
-      T oldPersistence = 0;
-
-      int newCount = 0;
-      int oldCount = 0;
-
-      for (int idx = 0; idx < Size(); idx++)
+      // check if the pair has not been previously merged
+      map_pi_pfi_it invIt = pinv2.find(p);
+      if (pinv2.end() == invIt)
       {
-        int extIdx = followChain(flow[idx], merge);
-        if (extIdx == p.first)
-        {
-          newPersistence += w[idx];
-          newCount++;
-        }
-        if (extIdx == pold.first)
-        {
-          oldPersistence += w[idx];
-          oldCount++;
-        }
-      }
+        merge[p.first] = p.second;
+        maxHierarchy[p.first].persistence = pers;
+        maxHierarchy[p.first].parent = p.second;
+        maxHierarchy[p.first].saddle = saddleIdx;
 
-      if (newCount > 0)
-      {
-        newPersistence /= (T)newCount;
+        pinv2[p] = std::pair<T, int>(pers, saddleIdx);
       }
-
-      if (oldCount > 0)
-      {
-        oldPersistence /= (T)oldCount;
-      }
-
-      // check if there is new merge pair with increased persistence (or same
-      //  persistence and a larger index maximum)
-      T diff = newPersistence - oldPersistence;
-      if (diff > 0 || (diff == 0 && p.first > pold.first))
-      {
-        // if the persistence increased insert into the persistence list and
-        // merge possible other extrema with smaller persistence values first
-        double npers = newPersistence;
-        persistence.insert(
-            merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
-      }
-      // otherwise merge the pair
-      else
-      {
-        // check if the pair has not been previously merged
-        map_pi_pfi_it invIt = pinv2.find(p);
-        if (pinv2.end() == invIt)
-        {
-          merge[p.first] = p.second;
-          maxHierarchy[p.first].persistence = pers;
-          maxHierarchy[p.first].parent = p.second;
-          maxHierarchy[p.first].saddle = saddleIdx;
-
-          pinv2[p] = std::pair<T, int>(pers, saddleIdx);
-        }
-      }
-    }
-    else if (this->persistenceType.compare("count") == 0)
-    {
-      int newPersistence = 0;
-      int oldPersistence = 0;
-      for (int idx = 0; idx < Size(); idx++)
-      {
-        int extIdx = followChain(flow[idx], merge);
-        if (extIdx == p.first)
-        {
-          newPersistence++;
-        }
-        if (extIdx == pold.first)
-        {
-          oldPersistence++;
-        }
-      }
-
-      // check if there is new merge pair with increased persistence (or same
-      //  persistence and a larger index maximum)
-      T diff = newPersistence - oldPersistence;
-      if (diff > 0 || (diff == 0 && p.first > pold.first))
-      {
-        // if the persistence increased insert into the persistence list and
-        // merge possible other extrema with smaller persistence values first
-        double npers = newPersistence;
-        persistence.insert(
-            merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
-      }
-      // otherwise merge the pair
-      else
-      {
-        // check if the pair has not been previously merged
-        map_pi_pfi_it invIt = pinv2.find(p);
-        if (pinv2.end() == invIt)
-        {
-          merge[p.first] = p.second;
-          maxHierarchy[p.first].persistence = pers;
-          maxHierarchy[p.first].parent = p.second;
-          maxHierarchy[p.first].saddle = saddleIdx;
-
-          pinv2[p] = std::pair<T, int>(pers, saddleIdx);
-        }
-      }
-    }
-    else if (this->persistenceType.compare("area") == 0)
-    {
-      // FIXME: implement this & test
     }
   }
 }
 
 template <typename T>
 MorseComplex<T>::MorseComplex(std::vector<T> &Xin, std::vector<T> &yin,
-                              std::string gradientMethod,
-                              std::string persistenceType, std::vector<T> &win,
                               std::map<int, std::set<int>> &neighborhoods)
 {
-  this->persistenceType = persistenceType;
   int M = Xin.size() / yin.size();
   int N = yin.size();
 
   X = std::vector<std::vector<T>>(M, std::vector<T>(N, 0));
   y = yin;
-  w = win;
 
-  T sumW = 0;
   for (int n = 0; n < N; n++)
   {
     for (int m = 0; m < M; m++)
     {
       X[m][n] = Xin[n * M + m];
     }
-
-    sumW += w[n];
-  }
-
-  if (sumW > 0)
-  {
-    for (int n = 0; n < N; n++)
-    {
-      w[n] /= (T)sumW;
-    }
   }
 
   neighbors = neighborhoods;
 
   computeDistances();
-  EstimateIntegralLines(gradientMethod);
+  SteepestEdge();
   ComputeMaximaPersistence();
 }
 
