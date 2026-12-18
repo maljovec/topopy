@@ -1,5 +1,8 @@
 #include "UnionFind.h"
 
+#include <stdexcept>
+#include <string>
+
 UnionFind::UnionFind() {}
 
 UnionFind::~UnionFind()
@@ -15,8 +18,8 @@ void UnionFind::MakeSet(int id)
 {
   if (sets.find(id) != sets.end())
   {
-    std::cerr << "ERROR: Singleton " << id << " already exists" << std::endl;
-    return;
+    throw std::logic_error("Singleton " + std::to_string(id) +
+                           " already exists");
   }
   sets[id] = new Singleton(id);
 }

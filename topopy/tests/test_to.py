@@ -32,7 +32,7 @@ def graph():
 
 @pytest.fixture
 def to(X, Y, graph):
-    to = topopy.TopologicalObject(debug=False, graph=graph)
+    to = topopy.TopologicalObject(graph=graph)
     to.build(X, Y)
     return to
 
@@ -130,13 +130,6 @@ def test_build_with_duplicates():
 def test_empty():
     """Test the ability to handle None objects as input"""
     topopy.TopologicalObject().build(None, None)
-
-
-def test_debug(X, Y, graph, capsys):
-    to = topopy.TopologicalObject(debug=True, graph=graph)
-    to.build(X, Y)
-
-    assert "Graph Preparation:" in capsys.readouterr().out
 
 
 def normalized(X, normalization):

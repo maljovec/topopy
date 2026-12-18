@@ -75,8 +75,8 @@ public:
    */
   MorseComplex(std::vector<T> &Xin, std::vector<T> &yin,
                std::string gradientMethod, std::string persistenceType,
-               std::vector<T> &win, std::map<int, std::set<int>> &neighborhoods,
-               bool verbosity = false);
+               std::vector<T> &win,
+               std::map<int, std::set<int>> &neighborhoods);
 
   /**
    * Returns the number of input dimensions in the associated dataset

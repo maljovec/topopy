@@ -7,7 +7,7 @@ find_package(nanobind CONFIG REQUIRED)
 # NOMINSIZE keeps the usual -O3 release flags instead of optimizing for size
 nanobind_add_module(_topology NOMINSIZE topology_bindings.cpp
                     MorseComplex.cpp MergeTree.cpp UnionFind.cpp utils.cpp)
-# utils.h relies on C++17 inline variables
+# The bindings use std::optional
 target_compile_features(_topology PRIVATE cxx_std_17)
 
 # Instrument the extension so tox -e cpp-coverage can measure which C++ lines

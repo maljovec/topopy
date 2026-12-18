@@ -32,8 +32,7 @@ public:
    */
   MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
             std::string gradientMethod,
-            std::map<int, std::set<int>> &neighborhoods,
-            bool verbosity = false);
+            std::map<int, std::set<int>> &neighborhoods);
 
   /**
    * Returns a map where the key represents a critical point in the data and
