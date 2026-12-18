@@ -3,170 +3,72 @@ This module will test the basic functionalities of
 topopy.ContourTree and by proxy topopy.MergeTree
 """
 
-import os
-import sys
-from unittest import TestCase
-
 import nglpy as ngl
 import numpy as np
-import sklearn
+import pytest
 
 import topopy
 
 from .test_functions import generate_test_grid_2d, gerber
 
 
-class TestCT(TestCase):
-    """
-    Class for testing the Contour Tree and its prerequisite the Merge Tree
-    """
+@pytest.fixture
+def X():
+    return generate_test_grid_2d(40)
 
-    def setup(self):
-        """
-        Setup function will create a fixed point set and parameter
-        settings for testing different aspects of this library.
-        """
-        self.X = generate_test_grid_2d(40)
-        self.Y = gerber(self.X)
 
-        self.norm_x = {}
-        scaler = sklearn.preprocessing.MinMaxScaler()
-        self.norm_x["feature"] = scaler.fit_transform(np.atleast_2d(self.X))
-        self.norm_x["zscore"] = sklearn.preprocessing.scale(
-            self.X, axis=0, with_mean=True, with_std=True, copy=True
-        )
-        self.norm_x["none"] = self.X
+@pytest.fixture
+def Y(X):
+    return gerber(X)
 
-        # Methods covered here:
-        # __init__
-        # build
-        # __set_data
-        self.graph = ngl.EmptyRegionGraph(max_neighbors=10)
-        self.ct = topopy.ContourTree(graph=self.graph, debug=False)
-        self.ct.build(self.X, self.Y)
 
-    def test_debug(self):
-        """
-        Test the debugging output of the CT
-        """
-        self.setup()
-        test_file = "ct_test_debug.txt"
-        sys.stdout = open(test_file, "w")
+@pytest.fixture
+def graph():
+    return ngl.EmptyRegionGraph(max_neighbors=10)
 
-        self.ct = topopy.ContourTree(debug=True, short_circuit=True, graph=self.graph)
-        self.ct.build(self.X, self.Y)
 
-        self.ct = topopy.ContourTree(debug=True, short_circuit=False, graph=self.graph)
-        self.ct.build(self.X, self.Y)
+@pytest.fixture
+def ct(X, Y, graph):
+    ct = topopy.ContourTree(graph=graph, debug=False)
+    ct.build(X, Y)
+    return ct
 
-        sys.stdout.close()
 
-        lines = [
-            "Graph Preparation:",
-            "Split Tree Computation:",
-            "Join Tree Computation:",
-            "Networkx Tree construction:",
-            "Networkx Tree construction:",
-            "Processing Tree:",
-            "Processing Tree:",
-            "Identifying branches:",
-            "Condensing Graph: ",
-            "Sorting Nodes:",
-            "Graph Preparation:",
-            "Split Tree Computation:",
-            "Join Tree Computation:",
-            "Networkx Tree construction:",
-            "Networkx Tree construction:",
-            "Processing Tree:",
-            "Processing Tree:",
-            "Identifying branches:",
-            "Condensing Graph:",
-            "Sorting Nodes:",
-        ]
+def test_debug(X, Y, graph, capsys):
+    for short_circuit in [True, False]:
+        ct = topopy.ContourTree(debug=True, short_circuit=short_circuit, graph=graph)
+        ct.build(X, Y)
 
-        with open(test_file, "r") as fp:
-            debug_output = fp.read()
-            for line in lines:
-                self.assertIn(line, debug_output)
+    output = capsys.readouterr().out
+    for line in [
+        "Graph Preparation:",
+        "Split Tree Computation:",
+        "Join Tree Computation:",
+        "Networkx Tree construction:",
+        "Processing Tree:",
+        "Identifying branches:",
+        "Condensing Graph:",
+        "Sorting Nodes:",
+    ]:
+        assert line in output
 
-        os.remove(test_file)
-        # Restore stdout
-        sys.stdout = sys.__stdout__
 
-    def test_default(self):
-        """
-        Test the build process of the ContourTree
-        """
-        self.setup()
+@pytest.mark.parametrize(
+    ("short_circuit", "nodes"), [(True, 24), (False, 71)], ids=["short", "full"]
+)
+def test_build(X, Y, graph, short_circuit, nodes):
+    ct = topopy.ContourTree(graph=graph, short_circuit=short_circuit)
+    ct.build(X, Y)
 
-        self.assertEqual(
-            24,
-            len(self.ct.superNodes),
-            "The 2D Gerber test function should have 24 "
-            + "nodes in its contour tree.",
-        )
-        self.assertEqual(
-            23,
-            len(self.ct.superArcs),
-            "The 2D Gerber test function should have 23 " + "arcs in its contour tree.",
-        )
+    # The 2D Gerber test function's contour tree is a tree
+    assert len(ct.superNodes) == nodes
+    assert len(ct.superArcs) == nodes - 1
 
-    def test_no_short_circuit(self):
-        """
-        Test the build process of the ContourTree
-        """
-        self.setup()
-        self.ct = topopy.ContourTree(graph=self.graph, short_circuit=False)
-        self.ct.build(self.X, self.Y)
 
-        self.assertEqual(
-            71,
-            len(self.ct.superNodes),
-            "The 2D Gerber test function should have 71 "
-            + "nodes in its contour tree.",
-        )
-        self.assertEqual(
-            70,
-            len(self.ct.superArcs),
-            "The 2D Gerber test function should have 70 " + "arcs in its contour tree.",
-        )
-
-    def test_get_seeds(self):
-        """
-        Test the build process of the ContourTree
-        """
-        self.setup()
-        seeds = self.ct.get_seeds(np.min(self.Y))
-        self.assertEqual(
-            2,
-            len(seeds),
-            "The 2D Gerber test function should "
-            "have 2 seed points at the minimum levelset",
-        )
-
-        seeds = self.ct.get_seeds(0.5)
-        self.assertEqual(
-            4,
-            len(seeds),
-            "The 2D Gerber test function should have 4 seed points at the 0.5 levelset",
-        )
-
-        seeds = self.ct.get_seeds(np.max(self.Y))
-        self.assertEqual(
-            2,
-            len(seeds),
-            "The 2D Gerber test function should "
-            "have 2 seed points at the maximum levelset",
-        )
-
-    # def test_persistence(self):
-    #     """
-    #     Tests the getting and setting of different persistence
-    #     values. Will also test that the number of components
-    #     decreases correctly as persistence is increased
-    #     """
-    #     self.setup()
-    #     self.ct.set_persistence(self.ct.persistences[1])
-    #     self.assertEqual(self.ct.persistences[1], self.ct.get_persistence(),
-    #                      'Users should be able to get and set the ' +
-    #                      'persistence.')
+@pytest.mark.parametrize(
+    ("level", "seeds"),
+    [(np.min, 2), (lambda Y: 0.5, 4), (np.max, 2)],
+    ids=["min", "0.5", "max"],
+)
+def test_get_seeds(ct, Y, level, seeds):
+    assert len(ct.get_seeds(level(Y))) == seeds

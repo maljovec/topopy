@@ -3,94 +3,43 @@ This module will test the basic functionalities of
 topopy.MergeTree
 """
 
-import os
-import sys
-from unittest import TestCase
-
 import nglpy as ngl
-import numpy as np
-import sklearn
+import pytest
 
 import topopy
 
 from .test_functions import generate_test_grid_2d, gerber
 
 
-class TestMT(TestCase):
-    """
-    Class for testing the Contour Tree and its prerequisite the Merge Tree
-    """
+@pytest.fixture
+def X():
+    return generate_test_grid_2d(40)
 
-    def setup(self):
-        """
-        Setup function will create a fixed point set and parameter
-        settings for testing different aspects of this library.
-        """
-        self.X = generate_test_grid_2d(40)
-        self.Y = gerber(self.X)
-        self.graph = ngl.EmptyRegionGraph(max_neighbors=10)
 
-        self.norm_x = {}
-        scaler = sklearn.preprocessing.MinMaxScaler()
-        self.norm_x["feature"] = scaler.fit_transform(np.atleast_2d(self.X))
-        self.norm_x["zscore"] = sklearn.preprocessing.scale(
-            self.X, axis=0, with_mean=True, with_std=True, copy=True
-        )
-        self.norm_x["none"] = self.X
+@pytest.fixture
+def Y(X):
+    return gerber(X)
 
-    def test_debug(self):
-        """
-        Testing if we can build the Merge Tree directly
-        """
-        self.setup()
-        test_file = "mt_test_debug.txt"
-        sys.stdout = open(test_file, "w")
 
-        mt = topopy.MergeTree(debug=True, graph=self.graph)
-        mt.build(self.X, self.Y)
+@pytest.fixture
+def graph():
+    return ngl.EmptyRegionGraph(max_neighbors=10)
 
-        sys.stdout.close()
 
-        lines = ["Graph Preparation:", "Merge Tree Computation:"]
+def test_debug(X, Y, graph, capsys):
+    mt = topopy.MergeTree(debug=True, graph=graph)
+    mt.build(X, Y)
 
-        with open(test_file, "r") as fp:
-            debug_output = fp.read()
-            for line in lines:
-                self.assertIn(line, debug_output)
+    output = capsys.readouterr().out
+    assert "Graph Preparation:" in output
+    assert "Merge Tree Computation:" in output
 
-        os.remove(test_file)
-        # Restore stdout
-        sys.stdout = sys.__stdout__
 
-    def test_merge_tree(self):
-        """
-        Testing if we can build the Merge Tree directly
-        """
-        self.setup()
+@pytest.mark.parametrize(("sign", "leaves"), [(1, 9), (-1, 4)], ids=["split", "join"])
+def test_merge_tree(X, Y, graph, sign, leaves):
+    mt = topopy.MergeTree(debug=False, graph=graph)
+    mt.build(X, sign * Y)
 
-        mt = topopy.MergeTree(debug=False, graph=self.graph)
-        mt.build(self.X, self.Y)
-
-        self.assertEqual(
-            9,
-            len(mt.leaves),
-            "The 2D Gerber test function should have 9 leaves in its split tree",
-        )
-        self.assertEqual(
-            8,
-            len(mt.branches),
-            "The 2D Gerber test function should have 8 branches in its split tree",
-        )
-
-        mt.build(self.X, -self.Y)
-
-        self.assertEqual(
-            4,
-            len(mt.leaves),
-            "The 2D Gerber test function should have 4 leaves in its join tree",
-        )
-        self.assertEqual(
-            3,
-            len(mt.branches),
-            "The 2D Gerber test function should have 3 branches in its join tree",
-        )
+    # The 2D Gerber test function's split tree (and join tree of -Y)
+    assert len(mt.leaves) == leaves
+    assert len(mt.branches) == leaves - 1

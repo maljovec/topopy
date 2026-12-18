@@ -4,455 +4,173 @@ topopy.MorseComplex
 """
 
 import json
-import os
-import sys
-from unittest import TestCase
+from pathlib import Path
 
 import nglpy as ngl
 import numpy as np
-import sklearn
+import pytest
 
 import topopy
 
 from .test_functions import generate_test_grid_2d, gerber
 
+GOLD = json.loads((Path(__file__).parent / "mc_gold.json").read_text())
 
-class TestMC(TestCase):
-    """
-    Class for testing the Morse Complex
-    """
 
-    def setup(self):
-        """
-        Setup function will create a fixed point set and parameter
-        settings for testing different aspects of this library.
-        """
-        self.X = generate_test_grid_2d(40)
-        self.Y = gerber(self.X)
-        self.graph = ngl.EmptyRegionGraph(max_neighbors=10)
+@pytest.fixture
+def X():
+    return generate_test_grid_2d(40)
 
-        self.norm_x = {}
-        scaler = sklearn.preprocessing.MinMaxScaler()
-        self.norm_x["feature"] = scaler.fit_transform(np.atleast_2d(self.X))
-        self.norm_x["zscore"] = sklearn.preprocessing.scale(
-            self.X, axis=0, with_mean=True, with_std=True, copy=True
-        )
-        self.norm_x["none"] = self.X
 
-        # Methods covered here:
-        # __init__
-        # build
-        # __set_data
-        self.test_object = topopy.MorseComplex(debug=False, graph=self.graph)
-        self.test_object.build(self.X, self.Y)
+@pytest.fixture
+def Y(X):
+    return gerber(X)
 
-        gold_path = os.path.join("topopy", "tests", "mc_gold.json")
-        with open(gold_path, "r") as data_file:
-            gold_json = data_file.read()
-            gold_json = json.loads(gold_json)
-        self.gold = gold_json
 
-    def test_debug(self):
-        """
-        Test the debugging output of the MorseComplex
-        """
-        self.setup()
+@pytest.fixture
+def graph():
+    return ngl.EmptyRegionGraph(max_neighbors=10)
 
-        test_file = "mc_test_debug.txt"
-        sys.stdout = open(test_file, "w")
 
-        self.test_object = topopy.MorseComplex(debug=True, graph=self.graph)
-        self.test_object.build(self.X, self.Y)
+@pytest.fixture
+def mc(X, Y, graph):
+    mc = topopy.MorseComplex(debug=False, graph=graph)
+    mc.build(X, Y)
+    return mc
 
-        sys.stdout.close()
 
-        lines = ["Graph Preparation:", "Decomposition:"]
+def test_debug(X, Y, graph, capsys):
+    mc = topopy.MorseComplex(debug=True, graph=graph)
+    mc.build(X, Y)
 
-        with open(test_file, "r") as fp:
-            debug_output = fp.read()
-            for line in lines:
-                self.assertIn(line, debug_output)
+    output = capsys.readouterr().out
+    assert "Graph Preparation:" in output
+    assert "Decomposition:" in output
 
-        os.remove(test_file)
 
-        # Restore stdout
-        sys.stdout = sys.__stdout__
+def test_default(mc):
+    # The 2D Gerber test function has 4 stable manifolds at the base level
+    assert len(mc.base_partitions) == 4
 
-    def test_default(self):
-        """
-        Test the build process of the MorseComplex
-        """
-        self.setup()
 
-        self.assertEqual(
-            len(self.test_object.base_partitions.keys()),
-            4,
-            "The 2D Gerber test function should have 4 stable manifolds "
-            "at the base level.",
-        )
+@pytest.mark.parametrize(
+    ("idx", "expected"), [(429, "maximum"), (22, "regular")], ids=["max", "regular"]
+)
+def test_get_classification(mc, idx, expected):
+    assert mc.get_classification(idx) == expected
 
-    def test_get_classification(self):
-        """
-        Testing the ability to retrieve the correct classification
-        for a minimum, maximum, and regular data point
-        """
-        self.setup()
 
-        self.assertEqual(
-            "maximum",
-            self.test_object.get_classification(429),
-            "get_classification has misidentified a local maximum",
-        )
-        self.assertEqual(
-            "regular",
-            self.test_object.get_classification(22),
-            "get_classification has misidentified a regular point",
-        )
+def test_get_current_labels(mc):
+    assert set(mc.get_current_labels()) == {1189, 1170, 410, 429}
 
-    def test_get_current_labels(self):
-        """
-        Testing the ability of the MSC to report the currently
-        active partition labels
-        """
-        self.setup()
+    mc.set_persistence(mc.persistences[-1])
+    assert set(mc.get_current_labels()) == {410}
 
-        self.assertSetEqual(
-            {1189, 1170, 410, 429},
-            set(self.test_object.get_current_labels()),
-            "The base partition labels returned from get_current_labels "
-            "does not match.",
-        )
 
-        self.test_object.set_persistence(self.test_object.persistences[-1])
-        self.assertSetEqual(
-            {410},
-            set(self.test_object.get_current_labels()),
-            "The base partition labels returned from get_current_labels "
-            "does not match.",
-        )
+def test_get_label(mc, Y):
+    assert mc.get_label(0) == 410
+    # Without indices, every point's label
+    assert len(np.asarray(mc.get_label())) == len(Y)
+    np.testing.assert_array_equal(np.ravel(mc.get_label([0, 1])), [410, 410])
+    assert mc.get_label([]) == []
 
-    def test_get_label(self):
-        """
-        Testing the ability to retrieve the min-max label of any
-        point in the data.
-        """
-        self.setup()
 
-        self.assertEqual(
-            410,
-            self.test_object.get_label(0),
-            "The label of a single index should be retrievable.",
-        )
+def test_get_merge_sequence(mc):
+    assert mc.get_merge_sequence() == {
+        1189: (0.117402, 429, 989),
+        429: (0.256168, 410, 424),
+        1170: (0.117402, 410, 970),
+        410: (1.99362, 410, 410),
+    }
 
-        self.assertEqual(
-            len(self.Y),
-            len(np.asarray(self.test_object.get_label())),
-            "The label of the entire dataset should be retrievable.",
-        )
 
-        gold_labels = np.array([410, 410])
-        test_labels = np.array(
-            np.asarray(self.test_object.get_label([0, 1])).flatten().tolist()
-        )
-        np.testing.assert_array_equal(
-            gold_labels,
-            test_labels,
-            "The label of a multiple indices should be retrievable.",
-        )
+def test_get_weights(mc, Y):
+    equal_weights = np.ones(len(Y)) / len(Y)
 
-        self.assertEqual(
-            len(self.Y),
-            len(np.asarray(self.test_object.get_label())),
-            "Requesting labels without specifying an index should return "
-            "a list of all labels",
-        )
+    np.testing.assert_array_equal(mc.get_weights(), equal_weights)
+    np.testing.assert_array_equal(mc.get_weights(list(range(len(Y)))), equal_weights)
+    np.testing.assert_array_equal(mc.get_weights([]), [])
 
-        self.assertEqual(
-            [],
-            self.test_object.get_label([]),
-            "Requesting labels for an empty query should return an empty list",
-        )
 
-    def test_get_merge_sequence(self):
-        """
-        Testing the ability to succinctly report the merge hierarchy
-        of every extrema in the test data.
-        """
-        self.setup()
+def test_load_data_and_build(mc, X, Y, tmp_path):
+    path = tmp_path / "test_file.csv"
+    np.savetxt(
+        path, np.hstack((X, np.atleast_2d(Y).T)), delimiter=",", header="x0,x1,y"
+    )
 
-        self.assertDictEqual(
-            {
-                1189: (0.117402, 429, 989),
-                429: (0.256168, 410, 424),
-                1170: (0.117402, 410, 970),
-                410: (1.99362, 410, 410),
-            },
-            self.test_object.get_merge_sequence(),
-            "The merge sequence does not match the expected output.",
-        )
+    loaded = topopy.MorseComplex()
+    loaded.load_data_and_build(str(path), delimiter=",")
 
-    def test_get_weights(self):
-        """
-        Function to test if default weights can be applied to the
-        MorseComplex object. This feature should be evaluated
-        in order to determine if it makes sense to keep it.
-        """
-        self.setup()
+    assert loaded.merge_sequence == mc.merge_sequence
+    assert dict(loaded.base_partitions) == dict(mc.base_partitions)
 
-        equal_weights = np.ones(len(self.Y)) * 1.0 / float(len(self.Y))
 
-        np.testing.assert_array_equal(
-            equal_weights,
-            self.test_object.get_weights(),
-            "The default weights should be 1 for every row in the input.",
-        )
+def test_persistence(mc):
+    mc.set_persistence(mc.persistences[1])
+    assert mc.get_persistence() == mc.persistences[1]
 
-        test_weights = self.test_object.get_weights(
-            list(range(len(self.test_object.w)))
-        )
 
-        np.testing.assert_array_equal(
-            equal_weights,
-            test_weights,
-            "User should be able to filter the rows retrieved from get_weights.",
-        )
+def test_to_json(mc):
+    assert json.loads(mc.to_json()) == GOLD
 
-        test_weights = self.test_object.get_weights([])
 
-        np.testing.assert_array_equal(
-            [], test_weights, "An empty query should return empty results."
-        )
+def test_reset(mc):
+    mc.reset()
 
-    def test_load_data_and_build(self):
-        """
-        Tests that loading the same test data from file yields an
-        equivalent result
-        """
-        self.setup()
+    assert mc.persistences == []
+    assert mc.base_partitions == {}
+    assert mc.persistence == 0
+    assert mc.merge_sequence == {}
+    assert mc.max_indices == []
+    assert mc.X == []
+    assert mc.Y == []
+    assert mc.w == []
+    assert mc.Xnorm == []
 
-        test_object = topopy.MorseComplex()
 
-        np.savetxt(
-            "test_file.csv",
-            np.hstack((self.X, np.atleast_2d(self.Y).T)),
-            delimiter=",",
-            header="x0,x1,y",
-        )
-        test_object.load_data_and_build("test_file.csv", delimiter=",")
-        os.remove("test_file.csv")
+def test_save(mc, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
 
-        self.assertDictEqual(
-            self.test_object.merge_sequence,
-            test_object.merge_sequence,
-            "loading from file should produce the same merge sequence",
-        )
-        self.assertDictEqual(
-            dict(self.test_object.base_partitions),
-            dict(test_object.base_partitions),
-            "loading from file should produce the base partitions.",
-        )
+    mc.save("test.json")
+    assert json.loads(Path("test.json").read_text()) == GOLD
 
-    def test_persistence(self):
-        """
-        Tests the getting and setting of different persistence
-        values. Will also test that the number of components
-        decreases correctly as persistence is increased
-        """
-        self.setup()
-        self.test_object.set_persistence(self.test_object.persistences[1])
-        self.assertEqual(
-            self.test_object.persistences[1],
-            self.test_object.get_persistence(),
-            "Users should be able to get and set the persistence.",
-        )
+    # Without a filename, save writes morse_complex.json
+    mc.save()
+    assert json.loads(Path("morse_complex.json").read_text()) == GOLD
 
-    def test_to_json(self):
-        """
-        Testing the output of the Morse Complex as a json object
-        """
-        self.setup()
 
-        test_json = json.loads(self.test_object.to_json())
+def test_shape_functions(mc, X):
+    assert mc.get_dimensionality() == X.shape[1]
+    assert mc.get_sample_size() == X.shape[0]
+    # The number of rows in one partition
+    assert mc.get_sample_size(1189) == 240
 
-        self.assertDictEqual(
-            self.gold,
-            test_json,
-            "The hierarchy printed differs from what is expected.",
-        )
 
-    def test_reset(self):
-        """
-        Tests resetting of internal storage of the Morse Complex object
-        """
-        self.setup()
-        self.test_object.reset()
+def expected_partitions(persistence):
+    """The partitions at a persistence level, built from the gold file"""
+    # Each maximum points to the one it has merged into at this level
+    merge_pattern = {merge["Dying"]: merge["Dying"] for merge in GOLD["Hierarchy"]}
+    for merge in GOLD["Hierarchy"]:
+        if merge["Persistence"] < persistence:
+            merge_pattern.setdefault(merge["Surviving"], merge["Surviving"])
+            merge_pattern[merge["Dying"]] = merge_pattern[merge["Surviving"]]
 
-        self.assertListEqual(
-            [],
-            self.test_object.persistences,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
-        self.assertDictEqual(
-            {},
-            self.test_object.base_partitions,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
-        self.assertEqual(
-            0,
-            self.test_object.persistence,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
-        self.assertDictEqual(
-            {},
-            self.test_object.merge_sequence,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
-        self.assertListEqual(
-            [],
-            self.test_object.max_indices,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
-        self.assertEqual(
-            [],
-            self.test_object.X,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
-        self.assertEqual(
-            [],
-            self.test_object.Y,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
-        self.assertEqual(
-            [],
-            self.test_object.w,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
-        self.assertEqual(
-            [],
-            self.test_object.Xnorm,
-            "reset should clear all internal storage of the Morse Complex.",
-        )
+    partitions = {}
+    for i, max_label in enumerate(GOLD["Partitions"]):
+        partitions.setdefault(merge_pattern[max_label], []).append(i)
+    return partitions
 
-    def test_save(self):
-        """
-        Testing the save feature correctly dumps to a json file.
-        """
-        self.setup()
-        self.test_object.save("test.json")
 
-        with open("test.json", "r") as data_file:
-            test_json = data_file.read()
-            test_json = json.loads(test_json)
+def test_get_partitions(mc):
+    # Without a persistence, the base partitions
+    partitions = mc.get_partitions()
+    assert len(partitions) == 4
+    assert partitions == expected_partitions(0)
 
-        self.assertDictEqual(
-            self.gold,
-            test_json,
-            "save does not reproduce the same results as the gold custom json file.",
-        )
-        os.remove("test.json")
+    partitions = mc.get_partitions(0.5)
+    assert len(partitions) == 1
+    assert partitions == expected_partitions(0.5)
 
-        self.test_object.save()
-        with open("morse_complex.json", "r") as data_file:
-            test_json = data_file.read()
-            test_json = json.loads(test_json)
 
-        self.assertDictEqual(
-            self.gold,
-            test_json,
-            "save does not reproduce the same results as the gold default json file.",
-        )
-        os.remove("morse_complex.json")
-
-    def test_shape_functions(self):
-        """
-        Test the get_dimensionality and get_sample_size functions
-        """
-        self.setup()
-
-        self.assertEqual(
-            self.X.shape[1],
-            self.test_object.get_dimensionality(),
-            "get_dimensionality should return the number of columns in X.",
-        )
-        self.assertEqual(
-            self.X.shape[0],
-            self.test_object.get_sample_size(),
-            "get_sample_size should return the number of rows in X.",
-        )
-        self.assertEqual(
-            240,
-            self.test_object.get_sample_size(1189),
-            "get_sample_size should return the number of rows in the "
-            "specified partition.",
-        )
-
-    def test_get_partitions(self):
-        """
-        Test the ability to retrieve partition labels for individual
-        query points and the entire dataset if not specified
-        """
-        self.setup()
-
-        gold_stable_partitions = {}
-        for i, max_label in enumerate(self.gold["Partitions"]):
-            if max_label not in gold_stable_partitions:
-                gold_stable_partitions[max_label] = []
-            gold_stable_partitions[max_label].append(i)
-
-        partitions = self.test_object.get_partitions()
-        self.assertEqual(
-            4,
-            len(partitions),
-            "The number of partitions without specifying the persistence "
-            "should be the same as requesting the base (0) persistence level",
-        )
-        self.assertDictEqual(
-            gold_stable_partitions,
-            partitions,
-            "The base partitions of the stable manifolds should match",
-        )
-
-        test_p = 0.5
-
-        merge_pattern = {}
-        # Initialize every extrema to point to itself
-        for merge in self.gold["Hierarchy"]:
-            merge_pattern[merge["Dying"]] = merge["Dying"]
-
-        # Now point to the correct label for the specified persistence
-        for merge in self.gold["Hierarchy"]:
-            if merge["Persistence"] < test_p:
-                if merge["Surviving"] not in merge_pattern:
-                    merge_pattern[merge["Surviving"]] = merge["Surviving"]
-                merge_pattern[merge["Dying"]] = merge_pattern[merge["Surviving"]]
-
-        gold_stable_partitions = {}
-        for i, max_label in enumerate(self.gold["Partitions"]):
-            max_label = merge_pattern[max_label]
-
-            if max_label not in gold_stable_partitions:
-                gold_stable_partitions[max_label] = []
-            gold_stable_partitions[max_label].append(i)
-
-        partitions = self.test_object.get_partitions(test_p)
-        self.assertEqual(
-            1,
-            len(partitions),
-            "The number of partitions without specifying the persistence "
-            "should be the same as requesting the base (0) persistence level",
-        )
-        self.assertDictEqual(
-            gold_stable_partitions,
-            partitions,
-            "The partitions of the stable manifolds should match at the "
-            "test level p={}".format(test_p),
-        )
-
-        self.test_object = topopy.MorseComplex()
-        partitions = self.test_object.get_partitions()
-        self.assertEqual(
-            {},
-            partitions,
-            "Requesting partitions on an unbuilt object should return an "
-            "empty dictionary",
-        )
+def test_get_partitions_before_build():
+    assert topopy.MorseComplex().get_partitions() == {}
