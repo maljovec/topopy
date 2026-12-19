@@ -67,7 +67,7 @@ jobs:
       - run: pip install coverage
       - run: |
           coverage combine coverage*/
-          coverage report --fail-under=98
+          coverage report --fail-under=99
           coverage lcov
       - name: publish coverage to Coveralls
         uses: coverallsapp/github-action@v2
