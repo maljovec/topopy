@@ -76,6 +76,7 @@ class ContourTree(TopologicalObject):
         self.branches = set()
         self.superNodes = []
         self.superArcs = []
+        self._rank = np.array([], dtype=np.float64)
 
     def build(
         self,
@@ -101,6 +102,13 @@ class ContourTree(TopologicalObject):
 
         """
         super().build(X, Y)
+
+        # Each point's place in the order by value, then index. Sweeping these
+        # distinct ranks instead of the values gives the join and split trees
+        # the same total order, which ties would otherwise break inconsistently
+        order = np.lexsort((np.arange(len(self.Y)), self.Y))
+        self._rank = np.empty(len(order), dtype=np.float64)
+        self._rank[order] = np.arange(len(order))
 
         # Build the join and split trees that we will merge into the
         # contour tree
@@ -382,7 +390,7 @@ class ContourTree(TopologicalObject):
             # This is useful only for nicely plotting with some graph
             # tools (graphviz/networkx), and I guess for consistency
             # sake.
-            if self.Y[e1] < self.Y[e2]:
+            if self._rank[e1] < self._rank[e2]:
                 self.edges.append((e1, e2))
             else:
                 self.edges.append((e2, e1))
