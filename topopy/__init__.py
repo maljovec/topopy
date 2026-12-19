@@ -19,11 +19,11 @@ from .MorseSmaleComplex import MorseSmaleComplex
 from .TopologicalObject import TopologicalObject
 
 __all__ = [
-    "TopologicalObject",
+    "ContourTree",
+    "MergeTree",
     "MorseComplex",
     "MorseSmaleComplex",
-    "MergeTree",
-    "ContourTree",
+    "TopologicalObject",
 ]
 
 try:

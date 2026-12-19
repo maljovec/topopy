@@ -205,9 +205,9 @@ class ContourTree(TopologicalObject):
 
                 # Trace down to a non-internal node
 
-                lower_link = list(G.in_edges(node))[0][0]
+                lower_link = next(iter(G.in_edges(node)))[0]
                 while G.in_degree(lower_link) == 1 and G.out_degree(lower_link) == 1:
-                    new_lower_link = list(G.in_edges(lower_link))[0][0]
+                    new_lower_link = next(iter(G.in_edges(lower_link)))[0]
                     G.add_edge(new_lower_link, node)
                     G.remove_node(lower_link)
                     removedNodes.append(lower_link)
@@ -217,9 +217,9 @@ class ContourTree(TopologicalObject):
                 removedNodes.append(node)
 
                 # Trace up to a non-internal node
-                upper_link = list(G.out_edges(node))[0][1]
+                upper_link = next(iter(G.out_edges(node)))[1]
                 while G.in_degree(upper_link) == 1 and G.out_degree(upper_link) == 1:
-                    new_upper_link = list(G.out_edges(upper_link))[0][1]
+                    new_upper_link = next(iter(G.out_edges(upper_link)))[1]
                     G.add_edge(node, new_upper_link)
                     G.remove_node(upper_link)
                     removedNodes.append(upper_link)
@@ -275,7 +275,7 @@ class ContourTree(TopologicalObject):
                     continue
 
                 startNode = e1
-                for endNode in edgeList + [e2]:
+                for endNode in [*edgeList, e2]:
                     if self.Y[endNode] >= threshold:
                         # Stop when you find the first point above the
                         # threshold
@@ -356,13 +356,11 @@ class ContourTree(TopologicalObject):
         # Get all of the leaf nodes that are not branches in the other
         # tree
         if len(thisTree.nodes()) > 1:
-            leaves = set(
-                [
-                    v
-                    for v in thisTree.nodes()
-                    if thisTree.in_degree(v) == 0 and thatTree.in_degree(v) < 2
-                ]
-            )
+            leaves = {
+                v
+                for v in thisTree.nodes()
+                if thisTree.in_degree(v) == 0 and thatTree.in_degree(v) < 2
+            }
         else:
             leaves = set()
 
@@ -404,7 +402,7 @@ class ContourTree(TopologicalObject):
                 # "that" tree
 
                 if len(thatTree.in_edges(v)) > 0:
-                    startNode = list(thatTree.in_edges(v))[0][0]
+                    startNode = next(iter(thatTree.in_edges(v)))[0]
                 else:
                     # This means we are at the root of the other tree,
                     # we can safely remove this node without connecting
@@ -412,7 +410,7 @@ class ContourTree(TopologicalObject):
                     startNode = None
 
                 if len(thatTree.out_edges(v)) > 0:
-                    endNode = list(thatTree.out_edges(v))[0][1]
+                    endNode = next(iter(thatTree.out_edges(v)))[1]
                 else:
                     # This means we are at a leaf of the other tree,
                     # we can safely remove this node without connecting
@@ -425,13 +423,11 @@ class ContourTree(TopologicalObject):
                 thatTree.remove_node(v)
 
             if len(thisTree.nodes()) > 1:
-                leaves = set(
-                    [
-                        v
-                        for v in thisTree.nodes()
-                        if thisTree.in_degree(v) == 0 and thatTree.in_degree(v) < 2
-                    ]
-                )
+                leaves = {
+                    v
+                    for v in thisTree.nodes()
+                    if thisTree.in_degree(v) == 0 and thatTree.in_degree(v) < 2
+                }
             else:
                 leaves = set()
 

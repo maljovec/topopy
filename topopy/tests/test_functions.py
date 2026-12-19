@@ -46,14 +46,6 @@ def doubleTorus(x, y, n=2, r=0.1, sgn=1):
     return sgn * np.sqrt(r**2 - torusPolyGeneratorG(x, y, n) ** 2)
 
 
-# def torusPolyGeneratorF(x, y):
-#     return (x**2+y**2)**2 - 4*x**2 + y**2
-
-
-# def doubleTorus(x, y, r=0.1, sgn=1):
-#     return sgn*np.sqrt(r**2 - torusPolyGeneratorF(x,y)**2)
-
-
 def genTorusInputSampleSet(N):
     r = 0.175
     n = 2
@@ -70,7 +62,6 @@ def genTorusInputSampleSet(N):
     for i in range(N):
         ySgn = (-1) ** random.randint(1, 2)
         zSgn = (-1) ** random.randint(1, 2)
-        # x[i] = random.uniform(0, n)
         x[i] = random.uniform(minX, maxX)
 
         # The distribution below requires less samples, but may be
@@ -80,12 +71,9 @@ def genTorusInputSampleSet(N):
         # zero, so we bias towards the more extreme values to counteract
         # this effect.
 
-        # x[i] = random.betavariate(0.5,0.5)*(maxX-minX) + minX
-
         fx = torusPolyGeneratorF(x[i], n)
         minY = np.sqrt(max(-r - fx, 0))
         maxY = np.sqrt(r - fx)
-        # y[i] = ySgn*(random.uniform(minY, maxY))
         y[i] = ySgn * (random.betavariate(0.5, 0.5) * (maxY - minY) + minY)
         z[i] = doubleTorus(x[i], y[i], n, r, zSgn)
     return (x, y, z)
@@ -97,9 +85,6 @@ def genTorusInputSampleSet(N):
 
 def hinge(_x):
     x, _ = unpack2D(_x)
-    # x = math.pi/4.*(x)
-    # y = math.pi/4.*(y)
-    # return np.cos(2*x) - np.cos(y)
     return np.abs(x - 0.55)
 
 
@@ -122,14 +107,11 @@ def hill_sided(_x):
     delta_x = x - center_x
     delta_y = y - center_y
     alpha_x = scipy.special.expit(blend_rate * delta_x)
-    # alpha_y = scipy.special.expit(blend_rate*delta_y)
 
     common_numerator = delta_x**2 + delta_y**2
     offset = eps * (x + y)
     h1 = amplitude_1 * np.exp(-common_numerator / sigma_1) + offset
     h2 = amplitude_2 * np.exp(-common_numerator / sigma_2) + offset
-    # h3 = alpha_y*h1 + (1 - alpha_y)*h2
-    # return alpha_x*h1 + (1. - alpha_x)*h3
     return alpha_x * h1 + (1.0 - alpha_x) * h2
 
 
@@ -207,10 +189,7 @@ def ridge2(_x):
 
 def salomon(_x):
     x = copy.deepcopy(_x)
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
 
     for i in range(d):
         x[i] = 2 * x[i] - 1
@@ -224,10 +203,7 @@ def salomon(_x):
 
 def salomon2(_x):
     x = copy.deepcopy(_x)
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
 
     eps = 0
     for i in range(d):
@@ -280,13 +256,7 @@ def himmelblau(_x):
 
 def checkerBoard(_x):
     x = copy.deepcopy(_x)
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
-
-    # for i in range(d):
-    #     x[i] = 2*x[i] - 1
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
 
     periodicTerm = 1
     for i in range(d):
@@ -301,38 +271,24 @@ def flatTop(x):
 
 def decay(_x):
     x = copy.deepcopy(_x)
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
-
-    # for i in range(d):
-    #     x[i] = 2*x[i] - 1
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
 
     eps = 0
     for i in range(d):
         eps += x[i] * 1e-6
 
-    # decayTerm = 0
-    # for i in range(d):
-    #     decayTerm += x[i]**2
-    # return np.exp(-decayTerm)
     dist = 0
     for i in range(d):
         dist += x[i] ** 2
     dist = np.sqrt(dist)
     if dist <= 1:
         return 0.1 + (1 - dist**3) ** 3 + eps
-    else:
-        return 0.1 + eps
+    return 0.1 + eps
 
 
 def schwefel(_x):
     x = copy.deepcopy(_x)
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
     for i in range(d):
         x[i] = x[i] * 1000 - 500
 
@@ -347,10 +303,7 @@ def ackley(_x):
     a = 20
     b = 0.2
     c = math.pi * 2
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
     for i in range(d):
         x[i] = x[i] * 3 - 1.5
 
@@ -374,10 +327,7 @@ def ackley2(_x):
     a = 20
     b = 0.2
     c = math.pi * 2
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
     for i in range(d):
         x[i] = x[i] * 1.5
 
@@ -407,10 +357,7 @@ def torus(u, v):
 
 def shekel(_x):
     x = copy.deepcopy(_x)
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
 
     for i in range(d):
         x[i] = 10 * x[i]
@@ -448,10 +395,7 @@ def shekel(_x):
 
 def rosenbrock(_x):
     x = copy.deepcopy(_x)
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
     for i in range(d):
         x[i] = 4.8 * x[i] - 2.4
 
@@ -460,10 +404,7 @@ def rosenbrock(_x):
 
 def rosenbrock2(_x):
     x = copy.deepcopy(_x)
-    if isinstance(x, np.ndarray) and x.ndim > 1:
-        d = x.shape[1]
-    else:
-        d = len(x)
+    d = x.shape[1] if isinstance(x, np.ndarray) and x.ndim > 1 else len(x)
     for i in range(d):
         x[i] = 4.8 * x[i] - 2.4
 

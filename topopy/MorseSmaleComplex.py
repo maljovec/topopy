@@ -237,7 +237,7 @@ class MorseSmaleComplex(TopologicalObject):
             partitions[new_key].extend(items.tolist())
 
         for key in partitions:
-            partitions[key] = sorted(list(set(partitions[key])))
+            partitions[key] = sorted(set(partitions[key]))
         return partitions
 
     def get_stable_manifolds(
@@ -277,7 +277,7 @@ class MorseSmaleComplex(TopologicalObject):
             partitions[new_key].extend(items.tolist())
 
         for key in partitions:
-            partitions[key] = sorted(list(set(partitions[key])))
+            partitions[key] = sorted(set(partitions[key]))
 
         return partitions
 
@@ -318,7 +318,7 @@ class MorseSmaleComplex(TopologicalObject):
             partitions[new_key].extend(items.tolist())
 
         for key in partitions:
-            partitions[key] = sorted(list(set(partitions[key])))
+            partitions[key] = sorted(set(partitions[key]))
 
         return partitions
 
@@ -353,7 +353,7 @@ class MorseSmaleComplex(TopologicalObject):
 
     def get_label(
         self, indices: int | Iterable[int] | None = None
-    ) -> tuple[int, int] | None | npt.NDArray[np.object_] | list[Any]:
+    ) -> tuple[int, int] | npt.NDArray[np.object_] | list[Any] | None:
         """Returns the label pair indices requested by the user
 
         Parameters
@@ -369,9 +369,9 @@ class MorseSmaleComplex(TopologicalObject):
 
         """
         if indices is None:
-            indices = list(range(0, self.get_sample_size()))
+            indices = list(range(self.get_sample_size()))
         elif isinstance(indices, collections.abc.Iterable):
-            indices = sorted(list(set(indices)))
+            indices = sorted(set(indices))
         else:
             indices = [indices]
 
@@ -425,8 +425,7 @@ class MorseSmaleComplex(TopologicalObject):
         """
         if key is None:
             return len(self.Y)
-        else:
-            return len(self.get_partitions(self.persistence)[key])
+        return len(self.get_partitions(self.persistence)[key])
 
     def get_classification(self, idx: int) -> str:
         """Given an index, this function will report whether that sample is a
@@ -446,7 +445,7 @@ class MorseSmaleComplex(TopologicalObject):
         """
         if idx in self.min_indices:
             return "minimum"
-        elif idx in self.max_indices:
+        if idx in self.max_indices:
             return "maximum"
         return "regular"
 

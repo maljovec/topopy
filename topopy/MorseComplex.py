@@ -121,7 +121,7 @@ class MorseComplex(TopologicalObject):
                 merge["Surviving"],
                 merge["Saddle"],
             )
-        self.persistences = sorted(list(set(self.persistences)))
+        self.persistences = sorted(set(self.persistences))
 
         partitions = morse_complex_json["Partitions"]
         self.base_partitions = {}
@@ -176,7 +176,7 @@ class MorseComplex(TopologicalObject):
                     merge["Surviving"],
                     merge["Saddle"],
                 )
-        self.persistences = sorted(list(set(self.persistences)))
+        self.persistences = sorted(set(self.persistences))
 
         partitions = morse_complex_json["Partitions"]
         self.base_partitions = {}
@@ -271,7 +271,7 @@ class MorseComplex(TopologicalObject):
             partitions[new_key].extend(items)
 
         for key in partitions:
-            partitions[key] = sorted(list(set(partitions[key])))
+            partitions[key] = sorted(set(partitions[key]))
 
         return partitions
 
@@ -322,9 +322,9 @@ class MorseComplex(TopologicalObject):
 
         """
         if indices is None:
-            indices = list(range(0, self.get_sample_size()))
+            indices = list(range(self.get_sample_size()))
         elif isinstance(indices, collections.abc.Iterable):
-            indices = sorted(list(set(indices)))
+            indices = sorted(set(indices))
         else:
             indices = [indices]
 
@@ -373,8 +373,7 @@ class MorseComplex(TopologicalObject):
         """
         if key is None:
             return len(self.Y)
-        else:
-            return len(self.get_partitions(self.persistence)[key])
+        return len(self.get_partitions(self.persistence)[key])
 
     def get_classification(self, idx: int) -> str:
         """Given an index, this function will report whether that sample is a

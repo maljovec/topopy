@@ -171,7 +171,7 @@ mins = []
 maxs = []
 saddles = []
 saddle_ptrs = {}
-for key in msc.get_partitions().keys():
+for key in msc.get_partitions():
     mins.append(key[0])
     maxs.append(key[1])
 
