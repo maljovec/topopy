@@ -52,7 +52,7 @@ class ContourTree(TopologicalObject):
         debug: bool | None = None,
         short_circuit: bool = True,
     ) -> None:
-        super(ContourTree, self).__init__(
+        super().__init__(
             graph=graph,
             normalization=normalization,
             aggregator=aggregator,
@@ -69,7 +69,7 @@ class ContourTree(TopologicalObject):
         None
 
         """
-        super(ContourTree, self).reset()
+        super().reset()
         self.edges = []
         self.augmentedEdges = {}
         self.sortedNodes = []
@@ -100,7 +100,7 @@ class ContourTree(TopologicalObject):
         None
 
         """
-        super(ContourTree, self).build(X, Y)
+        super().build(X, Y)
 
         # Build the join and split trees that we will merge into the
         # contour tree
@@ -317,9 +317,9 @@ class ContourTree(TopologicalObject):
             superNodeEdge = list(nxTree.out_edges(superNode))
             if len(superNodeEdge) > 1:
                 warnings.warn(
-                    "The supernode {} should have only a single "
+                    f"The supernode {superNode} should have only a single "
                     "emanating edge. Merge tree is invalidly "
-                    "structured".format(superNode)
+                    "structured"
                 )
             endNode = superNodeEdge[0][1]
             startNode = superNode
@@ -372,9 +372,7 @@ class ContourTree(TopologicalObject):
             # on the CT
             edges = list(thisTree.out_edges(v))
             if len(edges) != 1:
-                warnings.warn(
-                    "The node {} should have a single emanating edge.\n".format(v)
-                )
+                warnings.warn(f"The node {v} should have a single emanating edge.\n")
             e1 = edges[0][0]
             e2 = edges[0][1]
             # This may be a bit beside the point, but if we want all of

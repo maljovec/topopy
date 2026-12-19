@@ -56,7 +56,7 @@ class MergeTree(TopologicalObject):
         None
 
         """
-        super(MergeTree, self).__init__(
+        super().__init__(
             graph=graph,
             normalization=normalization,
             aggregator=aggregator,
@@ -118,7 +118,7 @@ class MergeTree(TopologicalObject):
         None
 
         """
-        super(MergeTree, self).build(X, Y)
+        super().build(X, Y)
 
         start = time.perf_counter()
 

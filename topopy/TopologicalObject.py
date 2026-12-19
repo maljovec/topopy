@@ -54,7 +54,7 @@ def _edge_array(graph: Any) -> npt.NDArray[np.int64]:
     return np.column_stack((keys // stride, keys % stride))
 
 
-class TopologicalObject(object):
+class TopologicalObject:
     """A base class for housing common interactions between Morse and
     Morse-Smale complexes, and Contour and Merge Trees
 
@@ -147,9 +147,8 @@ class TopologicalObject(object):
 
         else:
             warnings.warn(
-                'Aggregator "{}" not understood. Skipping sample aggregation.'.format(
-                    aggregator
-                )
+                f'Aggregator "{aggregator}" not understood. '
+                "Skipping sample aggregation."
             )
             return X, Y
 
@@ -171,7 +170,7 @@ class TopologicalObject(object):
 
         warnings.warn(
             "Domain space duplicates caused a data reduction. "
-            + "Original size: {} vs. New size: {}".format(old_size, new_size)
+            + f"Original size: {old_size} vs. New size: {new_size}"
         )
         for i in range(new_size):
             filtered_rows = inverse == i
@@ -197,7 +196,7 @@ class TopologicalObject(object):
                 DeprecationWarning,
                 stacklevel=2 if type(self) is TopologicalObject else 3,
             )
-        super(TopologicalObject, self).__init__()
+        super().__init__()
         self.reset()
 
         if graph is None:
@@ -485,11 +484,7 @@ class TopologicalObject(object):
                 "Domain space has duplicates. Try using an "
                 "aggregator function to consolidate duplicates "
                 "into a single sample with one range value. "
-                "e.g., "
-                + self.__class__.__name__
-                + "(aggregator='max'). "
-                "\n\tNumber of "
-                "Records: {}\n\tNumber of Unique Records: {}\n".format(
-                    len(self.X), unique_xs
-                )
+                f"e.g., {type(self).__name__}(aggregator='max'). "
+                f"\n\tNumber of Records: {len(self.X)}"
+                f"\n\tNumber of Unique Records: {unique_xs}\n"
             )

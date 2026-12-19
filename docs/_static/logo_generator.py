@@ -1,10 +1,10 @@
+import json
 import math
 import time
-import numpy as np
 
 import matplotlib
 import matplotlib.pyplot as plt
-import json
+import numpy as np
 
 import topopy
 
@@ -164,7 +164,7 @@ msc = topopy.MorseSmaleComplex(max_neighbors=8, graph="beta skeleton")
 msc.build(X, Z)
 msc.set_persistence(p)
 end = time.time()
-print("Build MSC: {} s".format(end - start))
+print(f"Build MSC: {end - start} s")
 start = time.time()
 
 mins = []
@@ -196,7 +196,7 @@ c = C.reshape(z.shape)
 C /= np.max(C)
 
 end = time.time()
-print("Extract Extrema and Color: {} s".format(end - start))
+print(f"Extract Extrema and Color: {end - start} s")
 
 start = time.time()
 plt.figure(num=None, figsize=(8, 8), dpi=100, facecolor="w")
@@ -263,7 +263,7 @@ for saddle in sorted(saddles):
     traces.append(trace_path(current_x, -1))
 
 end = time.time()
-print("Tracing from saddles: {} s".format(end - start))
+print(f"Tracing from saddles: {end - start} s")
 
 start = time.time()
 
@@ -405,6 +405,6 @@ plt.xlim(-0.1, 1.1)
 plt.ylim(-0.1, 1.1)
 
 end = time.time()
-print("Plot: {} s".format(end - start))
+print(f"Plot: {end - start} s")
 
 plt.show()
