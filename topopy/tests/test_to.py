@@ -188,7 +188,8 @@ def test_get_x(to, X):
     np.testing.assert_array_equal(to.get_x(list(range(X.shape[0])), 0), X[:, 0])
     np.testing.assert_array_equal(np.ravel(to.get_x(0, list(range(X.shape[1])))), X[0])
     np.testing.assert_array_equal(to.get_x(), X)
-    np.testing.assert_array_equal(to.get_x([]), [])
+    assert isinstance(to.get_x([]), np.ndarray)
+    assert to.get_x([]).shape == (0, X.shape[1])
 
 
 def test_get_y(to, Y):
@@ -198,7 +199,9 @@ def test_get_y(to, Y):
     # Several rows, everything, and nothing
     np.testing.assert_array_equal(to.get_y(list(range(len(Y)))), Y)
     np.testing.assert_array_equal(to.get_y(), Y)
-    np.testing.assert_array_equal(to.get_y([]), [])
+    assert isinstance(to.get_y(0), np.ndarray)
+    assert isinstance(to.get_y([]), np.ndarray)
+    assert to.get_y([]).shape == (0,)
 
 
 def test_neighbors(to):
@@ -211,6 +214,8 @@ def test_reset(to):
     assert to.X == []
     assert to.Y == []
     assert to.Xnorm == []
+    assert isinstance(to.get_y(), np.ndarray)
+    assert len(to.get_y()) == 0
 
 
 def test_shape_functions(to, X):

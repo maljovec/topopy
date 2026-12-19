@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import collections
 import json
 import logging
 import time
-from collections.abc import Callable, Iterable, KeysView
+from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -304,9 +303,7 @@ class MorseComplex(TopologicalObject):
         """
         self.persistence = p
 
-    def get_label(
-        self, indices: int | Iterable[int] | None = None
-    ) -> int | np.integer | npt.NDArray[Any] | list[Any]:
+    def get_label(self, indices: int | Iterable[int] | None = None) -> list[int]:
         """Returns the label indices requested by the user
 
         Parameters
@@ -318,42 +315,35 @@ class MorseComplex(TopologicalObject):
         -------
         list of int
             A list of integers specifying the extremum index of the specified
-            rows.
+            rows, in ascending row order, even when a single index is requested.
 
         """
         if indices is None:
             indices = list(range(self.get_sample_size()))
-        elif isinstance(indices, collections.abc.Iterable):
+        elif isinstance(indices, Iterable):
             indices = sorted(set(indices))
         else:
             indices = [indices]
 
         if len(indices) == 0:
             return []
-        partitions = self.get_partitions(self.persistence)
-        labels = self.X.shape[0] * [None]
-        for label, partition_indices in partitions.items():
-            for idx in np.intersect1d(partition_indices, indices):
-                labels[idx] = label
+        labels = np.empty(self.get_sample_size(), dtype=np.int64)
+        for label, partition_indices in self.get_partitions(self.persistence).items():
+            labels[partition_indices] = label
+        return labels[indices].tolist()
 
-        labels = np.array(labels)
-        if len(indices) == 1:
-            return labels[indices][0]
-        return labels[indices]
-
-    def get_current_labels(self) -> KeysView[int]:
-        """Returns a list of tuples that specifies the extremum index labels
-        associated to each input sample
+    def get_current_labels(self) -> list[int]:
+        """Returns a list of the extremum index labels associated to the input
+        samples
 
         Returns
         -------
-        list of tuple(int, int)
+        list of int
             a list of non-negative integers specifying the extremum-flow indices
-            associated to each input sample at the current level of persistence
+            associated to the input samples at the current level of persistence
 
         """
-        partitions = self.get_partitions(self.persistence)
-        return partitions.keys()
+        return list(self.get_partitions(self.persistence))
 
     def get_sample_size(self, key: int | None = None) -> int:
         """Returns the number of samples in the input data
