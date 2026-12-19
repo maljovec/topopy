@@ -1,5 +1,5 @@
-"""Checks that every candidate merge is kept when persistence simplification
-orders the merges, including merges that share a persistence and saddle."""
+"""Checks the merge hierarchy against the merge queue it used to be built with,
+including merges that share a persistence and saddle."""
 
 import heapq
 
@@ -26,8 +26,8 @@ def test_pairs_sharing_a_saddle_are_both_merged():
 
 
 def reference_hierarchy(Y, partitions, edges):
-    """The "difference" merge hierarchy, built the way the C++ builds it but
-    with a queue that cannot drop candidates.
+    """The "difference" merge hierarchy, built the way the C++ used to build it
+    but with a queue that cannot drop candidates.
 
     Returns a dict mapping each dying maximum to (persistence, parent, saddle).
     """
@@ -74,7 +74,7 @@ def reference_hierarchy(Y, partitions, edges):
             continue
         diff = y[low] - y[old[0]]
         if diff > 0 or (diff == 0 and low > old[0]):
-            heapq.heappush(queue, (persistence + diff, saddle, (low, high)))
+            heapq.heappush(queue, (y[low] - y[saddle], saddle, (low, high)))
         else:
             merged_into[low] = high
             hierarchy[low] = (float(persistence), high, saddle)
@@ -104,3 +104,66 @@ def test_hierarchy_matches_reference_on_noisy_data(seed):
     for dying, (persistence, parent, saddle) in merges.items():
         assert (parent, saddle) == expected[dying][1:]
         assert persistence == expected[dying][0]
+
+
+def test_maxima_meeting_at_one_saddle_merge_in_persistence_order():
+    """Maxima 1, 2 and 3 all meet at point 0, which flows to 3. In persistence
+    order 3 merges first, into the smaller-indexed region next to the saddle,
+    1, rather than into 2, the highest; then 1 merges into 2."""
+    X = np.array([[0, 0], [0, 10], [10, 0], [0.1, 0]])
+    Y = np.array([0.0, 2.0, 3.0, 1.0])
+    graph = FixedGraph([(0, 1), (0, 2), (0, 3)])
+
+    mc = topopy.MorseComplex(graph=graph)
+    mc.build(X, Y)
+
+    assert mc.get_merge_sequence() == {3: (1, 1, 0), 1: (2, 2, 0), 2: (3, 2, 2)}
+
+
+def elder_rule_pairs(Y, edges):
+    """Each dying maximum's (persistence, saddle), from a sweep down through
+    the points in (value, index) order where the lower maximum dies wherever
+    two components meet."""
+    neighbors = [[] for _ in Y]
+    for i, j in edges:
+        neighbors[i].append(j)
+        neighbors[j].append(i)
+    component = list(range(len(Y)))
+
+    def root(i):
+        while component[i] != i:
+            i = component[i]
+        return i
+
+    swept = set()
+    pairs = {}
+    for point in sorted(range(len(Y)), key=lambda i: (Y[i], i), reverse=True):
+        swept.add(point)
+        roots = {root(j) for j in neighbors[point] if j in swept}
+        if roots:
+            oldest = max(roots, key=lambda i: (Y[i], i))
+            for dying in roots - {oldest}:
+                pairs[dying] = (Y[dying] - Y[point], point)
+                component[dying] = oldest
+            component[point] = oldest
+    return pairs
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_tied_values_follow_value_then_index(seed):
+    """With many tied values, ties are broken by index everywhere, and each
+    maximum dies where the elder rule says it does"""
+    rng = np.random.default_rng(seed)
+    X = rng.random((500, 2))
+    Y = rng.integers(0, 4, len(X)).astype(float)
+    edges = knn_edges(X, 4)
+
+    mc = topopy.MorseComplex(graph=FixedGraph(edges))
+    mc.build(X, Y)
+
+    merges = {
+        dying: (persistence, saddle)
+        for dying, (persistence, parent, saddle) in mc.get_merge_sequence().items()
+        if parent != dying
+    }
+    assert merges == elder_rule_pairs(Y, edges)

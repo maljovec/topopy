@@ -6,6 +6,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <tuple>
 #include <vector>
 
 /**
@@ -43,17 +44,11 @@ public:
    */
   using int_pair = std::pair<int, int>;
 
-  using map_pi_pfi = typename std::map<int_pair, std::pair<T, int>>;
-  using map_pi_pfi_it = typename map_pi_pfi::iterator;
-
-  // Merge candidates ordered by (persistence, saddle), then by the pair
-  // itself. The pair is part of the key so that pairs sharing a persistence
-  // and saddle are all kept, rather than overwriting one another.
-  using merge_candidate = typename std::pair<std::pair<T, int>, int_pair>;
-  using merge_queue = typename std::set<merge_candidate>;
-
   using persistence_map = typename std::map<int, Merge<T>>;
   using persistence_map_it = typename std::map<int, Merge<T>>::iterator;
+
+  /** A maximum's death: its persistence, its saddle and the maximum */
+  using death = std::tuple<T, int, int>;
 
   /**
    * Constructor that will decompose a passed in dataset, note the user
@@ -158,17 +153,18 @@ private:
   // Persistence Simplification
 
   /**
-   * Records pair as a merge candidate through saddleIdx, unless pairs already
-   * holds it with a lower persistence (or the same persistence and a larger
-   * saddle index)
+   * Whether point a comes before point b in the sweep over the superlevel
+   * sets: a higher value first, and on a tie the larger index, the same way
+   * the steepest ascent breaks ties
    */
-  void OfferMergePair(map_pi_pfi &pairs, int_pair pair, T pers, int saddleIdx);
+  [[nodiscard]] bool Above(int a, int b) const;
 
   /**
-   * Returns each pair of neighboring maxima with the saddle and persistence
-   * at which they first meet
+   * Sweeps down through the superlevel sets with a union-find, returning in
+   * sweep order where each maximum dies: at the point where its component
+   * meets one with a higher maximum
    */
-  map_pi_pfi InitialMergePairs();
+  std::vector<death> SweepMaxima();
 
   /**
    * Creates the full merge hierarchy
