@@ -144,3 +144,39 @@ def test_triangulated_cloud_matches_its_merge_trees(seed, decimals):
             )
 
     assert arcs[True] == arcs[False]
+
+
+def check_seeds(ct, Y, threshold):
+    seeds = ct.get_seeds(threshold)
+    crossing = [(a, b) for a, b in ct.superArcs if Y[a] < threshold < Y[b]]
+    on_threshold = [node for node in ct.superNodes if Y[node] == threshold]
+    assert len(seeds) == 2 * (len(crossing) + len(on_threshold))
+
+    pairs = list(zip(seeds[::2], seeds[1::2], strict=True))
+    for below, above in pairs[: len(crossing)]:
+        assert Y[below] < threshold <= Y[above]
+    assert pairs[len(crossing) :] == [(node, node) for node in on_threshold]
+
+
+@pytest.mark.parametrize("short_circuit", [True, False], ids=["short", "full"])
+def test_get_seeds_on_every_arc(X, Y, graph, short_circuit):
+    ct = topopy.ContourTree(graph=graph, short_circuit=short_circuit)
+    ct.build(X, Y)
+
+    for threshold in np.linspace(Y.min(), Y.max(), 41):
+        check_seeds(ct, Y, threshold)
+    for node in ct.superNodes:
+        check_seeds(ct, Y, Y[node])
+
+
+@pytest.mark.parametrize("short_circuit", [True, False], ids=["short", "full"])
+@pytest.mark.parametrize("seed", range(3))
+def test_get_seeds_on_triangulated_cloud(seed, short_circuit):
+    X, Y = random_cloud(seed, 1)
+    ct = topopy.ContourTree(
+        graph=FixedGraph(delaunay_edges(X)), short_circuit=short_circuit
+    )
+    ct.build(X, Y)
+
+    for threshold in np.linspace(Y.min(), Y.max(), 41):
+        check_seeds(ct, Y, threshold)

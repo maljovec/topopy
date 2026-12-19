@@ -261,25 +261,28 @@ class ContourTree(TopologicalObject):
         Returns
         -------
         list of int
-            A list of integers representing seed points in the data held by
-            this object. There will be one seed point for each connected
-            component of the isosurface defined by the given threshold value.
+            Two indices into the data held by this object for each connected
+            component of the isosurface defined by the given threshold value,
+            flattened into one list. For a component crossing a super arc,
+            they are the arc's last point below the threshold and the first
+            point at or above it. For a super node lying exactly on the
+            threshold, its component is given by the node's index twice.
 
         """
         seeds = []
         for e1, e2 in self.superArcs:
             # Because we did some extra work in _merge_trees, we can
             # safely assume e1 is lower than e2
-            if self.Y[e1] <= threshold <= self.Y[e2]:
+            if self.Y[e1] < threshold < self.Y[e2]:
                 if (e1, e2) in self.augmentedEdges:
                     # These should be sorted
                     edgeList = self.augmentedEdges[(e1, e2)]
                 elif (e2, e1) in self.augmentedEdges:
-                    e1, e2 = e2, e1
                     # These should be reverse sorted
-                    edgeList = list(reversed(self.augmentedEdges[(e1, e2)]))
+                    edgeList = list(reversed(self.augmentedEdges[(e2, e1)]))
                 else:
-                    continue
+                    # The arc has no points inside it
+                    edgeList = []
 
                 startNode = e1
                 for endNode in [*edgeList, e2]:
@@ -291,6 +294,12 @@ class ContourTree(TopologicalObject):
 
                 seeds.append(startNode)
                 seeds.append(endNode)
+
+        # A node on the threshold is a single contour, however many arcs meet
+        # there
+        for node in self.superNodes:
+            if self.Y[node] == threshold:
+                seeds.extend((node, node))
         return seeds
 
     def _construct_nx_tree(
