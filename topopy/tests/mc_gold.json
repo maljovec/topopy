@@ -2,25 +2,25 @@
   "Hierarchy": [
     {
       "Dying": 410,
-      "Persistence": 1.99362,
+      "Persistence": 1.9936174464557814,
       "Saddle": 410,
       "Surviving": 410
     },
     {
       "Dying": 429,
-      "Persistence": 0.256168,
+      "Persistence": 0.2561675527624383,
       "Saddle": 424,
       "Surviving": 410
     },
     {
       "Dying": 1170,
-      "Persistence": 0.117402,
+      "Persistence": 0.1174019866367424,
       "Saddle": 970,
       "Surviving": 410
     },
     {
       "Dying": 1189,
-      "Persistence": 0.117402,
+      "Persistence": 0.11740198663674262,
       "Saddle": 989,
       "Surviving": 429
     }

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import numpy.typing as npt
 
-from ._topology import MorseComplexFloat
+from . import _topology
 from .TopologicalObject import Graph, TopologicalObject, _edge_array
 
 if TYPE_CHECKING:
@@ -104,7 +104,7 @@ class MorseComplex(TopologicalObject):
 
         start = time.perf_counter()
 
-        morse_complex = MorseComplexFloat(
+        morse_complex = _topology.MorseComplex(
             self.Xnorm,
             np.asarray(self.Y),
             _edge_array(self.graph),
@@ -153,7 +153,7 @@ class MorseComplex(TopologicalObject):
 
         start = time.perf_counter()
 
-        morse_complex = MorseComplexFloat(
+        morse_complex = _topology.MorseComplex(
             X,
             Y,
             edges,

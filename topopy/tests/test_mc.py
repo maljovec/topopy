@@ -77,10 +77,10 @@ def test_get_label(mc, Y):
 
 def test_get_merge_sequence(mc):
     assert mc.get_merge_sequence() == {
-        1189: (0.117402, 429, 989),
-        429: (0.256168, 410, 424),
-        1170: (0.117402, 410, 970),
-        410: (1.99362, 410, 410),
+        1189: (0.11740198663674262, 429, 989),
+        429: (0.2561675527624383, 410, 424),
+        1170: (0.1174019866367424, 410, 970),
+        410: (1.9936174464557814, 410, 410),
     }
 
 
@@ -176,3 +176,24 @@ def test_flat_edges_ascend_to_the_larger_index():
     mc.build(X, Y)
 
     assert dict(mc.base_partitions) == {2: [0, 1, 2, 3]}
+
+
+def test_large_offset_keeps_small_differences():
+    """In single precision 1e8 + 3 and 1e8 + 5 both round to 1e8, so the
+    maximum at 3 was lost"""
+    X = np.arange(5.0).reshape(-1, 1)
+    Y = 1e8 + np.array([0.0, 5.0, 0.0, 3.0, 0.0])
+    mc = topopy.MorseComplex(graph=FixedGraph(path_edges(5)))
+    mc.build(X, Y)
+
+    assert mc.get_merge_sequence() == {1: (5.0, 1, 1), 3: (3.0, 1, 2)}
+
+
+def test_persistence_keeps_every_digit():
+    """Persistence used to reach Python rounded to 6 significant digits"""
+    X = np.arange(5.0).reshape(-1, 1)
+    Y = np.array([0.0, 1234567.0, 1000000.0, 1234000.0, 0.0])
+    mc = topopy.MorseComplex(graph=FixedGraph(path_edges(5)))
+    mc.build(X, Y)
+
+    assert mc.get_merge_sequence()[1] == (1234567.0, 1, 1)

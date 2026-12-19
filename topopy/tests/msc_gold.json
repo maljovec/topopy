@@ -2,79 +2,79 @@
   "Hierarchy": [
     {
       "Dying": 410,
-      "Persistence": 1.99362,
+      "Persistence": 1.9936174464557814,
       "Saddle": 410,
       "Surviving": 410
     },
     {
       "Dying": 429,
-      "Persistence": 0.256168,
+      "Persistence": 0.2561675527624383,
       "Saddle": 424,
       "Surviving": 410
     },
     {
       "Dying": 1170,
-      "Persistence": 0.117402,
+      "Persistence": 0.1174019866367424,
       "Saddle": 970,
       "Surviving": 410
     },
     {
       "Dying": 1189,
-      "Persistence": 0.117402,
+      "Persistence": 0.11740198663674262,
       "Saddle": 989,
       "Surviving": 429
     },
     {
       "Dying": 1599,
-      "Persistence": 1.99362,
+      "Persistence": 1.9936174464557814,
       "Saddle": 1599,
       "Surviving": 1599
     },
     {
       "Dying": 1584,
-      "Persistence": 0.256168,
+      "Persistence": 0.25616755276243824,
       "Saddle": 1589,
       "Surviving": 1599
     },
     {
       "Dying": 1560,
-      "Persistence": 0.500192,
+      "Persistence": 0.5001917446571252,
       "Saddle": 1570,
       "Surviving": 1599
     },
     {
       "Dying": 999,
-      "Persistence": 0.117402,
+      "Persistence": 0.11740198663674256,
       "Saddle": 1199,
       "Surviving": 1599
     },
     {
       "Dying": 984,
-      "Persistence": 0.117402,
+      "Persistence": 0.11740198663674262,
       "Saddle": 1184,
       "Surviving": 1584
     },
     {
       "Dying": 960,
-      "Persistence": 0.117402,
+      "Persistence": 0.11740198663674273,
       "Saddle": 1160,
       "Surviving": 1560
     },
     {
       "Dying": 39,
-      "Persistence": 0.500192,
+      "Persistence": 0.5001917446527487,
       "Saddle": 439,
       "Surviving": 1599
     },
     {
       "Dying": 24,
-      "Persistence": 0.256168,
+      "Persistence": 0.2561675527624382,
       "Saddle": 29,
       "Surviving": 39
     },
     {
       "Dying": 0,
-      "Persistence": 0.500192,
+      "Persistence": 0.5001917446527491,
       "Saddle": 400,
       "Surviving": 1560
     }

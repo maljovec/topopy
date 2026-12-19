@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
+#include <limits>
 #include <list>
 #include <map>
 #include <set>
@@ -329,6 +331,8 @@ template <typename T>
 std::string MorseComplex<T>::to_json()
 {
   std::stringstream stream;
+  // Enough digits that each persistence reads back as the same value
+  stream << std::setprecision(std::numeric_limits<T>::max_digits10);
 
   stream << "{\"Hierarchy\":[";
   for (auto entry = maxHierarchy.begin(); entry != maxHierarchy.end(); entry++)
@@ -356,4 +360,3 @@ std::string MorseComplex<T>::to_json()
 }
 
 template class MorseComplex<double>;
-template class MorseComplex<float>;
