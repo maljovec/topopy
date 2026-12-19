@@ -35,6 +35,19 @@ jobs:
               *) echo "::error::$wheel was not built as version $VERSION"; exit 1 ;;
             esac
           done
+      # cibuildwheel builds the abi3 wheel on 3.12 and tests it on each later
+      # Python; a cp313+ wheel means the build silently dropped the Stable ABI
+      - name: Check for only cp311 and abi3 wheels
+        shell: bash
+        run: |
+          shopt -s nullglob
+          cp311=(wheelhouse/*-cp311-cp311-*.whl)
+          abi3=(wheelhouse/*-cp312-abi3-*.whl)
+          other=(wheelhouse/*-cp31[3-9]-*.whl)
+          if [ ${#cp311[@]} -eq 0 ] || [ ${#abi3[@]} -eq 0 ] || [ ${#other[@]} -ne 0 ]; then
+            echo "::error::Expected cp311 and cp312-abi3 wheels only"
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
