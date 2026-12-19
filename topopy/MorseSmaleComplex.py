@@ -142,11 +142,13 @@ class MorseSmaleComplex(TopologicalObject):
         order = np.argsort(codes, kind="stable")
         sorted_codes = codes[order]
         starts = np.flatnonzero(np.diff(sorted_codes, prepend=-1))
-        cells = dict(zip(sorted_codes[starts].tolist(), np.split(order, starts[1:])))
+        cells = dict(
+            zip(sorted_codes[starts].tolist(), np.split(order, starts[1:]), strict=True)
+        )
 
         # Insert keys in the same order as a set of the per-point labels
         self.base_partitions = {}
-        for key in set(zip(min_labels.tolist(), max_labels.tolist())):
+        for key in set(zip(min_labels.tolist(), max_labels.tolist(), strict=True)):
             self.base_partitions[key] = cells[key[0] * count + key[1]]
 
         logger.debug("Decomposition: %.3f s", time.perf_counter() - start)

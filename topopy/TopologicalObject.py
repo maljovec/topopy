@@ -148,7 +148,8 @@ class TopologicalObject:
         else:
             warnings.warn(
                 f'Aggregator "{aggregator}" not understood. '
-                "Skipping sample aggregation."
+                "Skipping sample aggregation.",
+                stacklevel=2,
             )
             return X, Y
 
@@ -170,7 +171,8 @@ class TopologicalObject:
 
         warnings.warn(
             "Domain space duplicates caused a data reduction. "
-            + f"Original size: {old_size} vs. New size: {new_size}"
+            + f"Original size: {old_size} vs. New size: {new_size}",
+            stacklevel=2,
         )
         for i in range(new_size):
             filtered_rows = inverse == i

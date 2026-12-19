@@ -319,7 +319,8 @@ class ContourTree(TopologicalObject):
                 warnings.warn(
                     f"The supernode {superNode} should have only a single "
                     "emanating edge. Merge tree is invalidly "
-                    "structured"
+                    "structured",
+                    stacklevel=2,
                 )
             endNode = superNodeEdge[0][1]
             startNode = superNode
@@ -372,7 +373,9 @@ class ContourTree(TopologicalObject):
             # on the CT
             edges = list(thisTree.out_edges(v))
             if len(edges) != 1:
-                warnings.warn(f"The node {v} should have a single emanating edge.\n")
+                warnings.warn(
+                    f"The node {v} should have a single emanating edge.\n", stacklevel=2
+                )
             e1 = edges[0][0]
             e2 = edges[0][1]
             # This may be a bit beside the point, but if we want all of
