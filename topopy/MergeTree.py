@@ -91,9 +91,10 @@ class MergeTree(TopologicalObject):
             else:
                 self.branches.add(e2)
 
-        # The nodes that are not branches are leaves
+        # The nodes that are not branches are leaves, apart from the root,
+        # which can itself be a branch when components merge there
         self.leaves = set(self.nodes.keys()) - self.branches
-        self.leaves.remove(self.root)
+        self.leaves.discard(self.root)
 
     def build(
         self,
@@ -141,7 +142,9 @@ class MergeTree(TopologicalObject):
         tree_type = "Split" if negate else "Join"
         start = time.perf_counter()
 
-        Y = contour_tree.Y
+        # The contour tree's ranks order the points by value, then index, and
+        # are distinct, so both trees sweep exactly opposite orders
+        Y = contour_tree._rank
         if negate:
             Y = -Y
 
