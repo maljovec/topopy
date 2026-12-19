@@ -32,8 +32,11 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
     sortedIndices[i] = i;
   }
 
-  std::stable_sort(sortedIndices.begin(), sortedIndices.end(),
-                   [this](int left, int right) { return y[left] < y[right]; });
+  // Order points by value, breaking ties by index, so that every point has a
+  // distinct place in the sweep and tied neighbors still connect
+  const auto isLower = [this](int left, int right)
+  { return std::make_pair(y[left], left) < std::make_pair(y[right], right); };
+  std::sort(sortedIndices.begin(), sortedIndices.end(), isLower);
 
   UnionFind components;
   for (int i = 0; i < N; i++)
@@ -57,7 +60,7 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
     for (auto it = neighbors[idx].begin(); it != neighbors[idx].end(); it++)
     {
       const int k = *it;
-      if (y[k] < y[idx])
+      if (isLower(k, idx))
       {
         lowerComponents.insert(components.Find(k));
       }
@@ -109,8 +112,14 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
   const int treeTopIdx = rep_to_node[components.Find(root)];
   nodes[root] = y[root];
 
+  // The root is already the top of its component when it was born or merged
+  // components there, so there is no arc left to close
+  if (treeTopIdx == root)
+  {
+    return;
+  }
   const std::pair<int, int> newEdge = std::make_pair(treeTopIdx, root);
-  edges.insert(std::make_pair(treeTopIdx, root));
+  edges.insert(newEdge);
   if (augmentedEdgesToLowerNode.find(treeTopIdx) !=
       augmentedEdgesToLowerNode.end())
   {
