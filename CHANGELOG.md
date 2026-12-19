@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   full precision instead of 6 significant digits. Persistence values change in
   their last digits, and values that were only tied in single precision are no
   longer tied, which can change the result where ties mattered.
+- `MorseComplex` and `MorseSmaleComplex` build their merge hierarchy with a
+  union-find sweep instead of a merge queue. Without tied values the hierarchy
+  is unchanged, except that a persistence can differ in its last digit, now
+  that it is one subtraction rather than a running sum. With tied values,
+  ties are now broken by index throughout, which can change persistences,
+  saddles and parents.
 
 ### Removed
 - TODO

@@ -7,22 +7,47 @@
 #include <limits>
 #include <list>
 #include <map>
+#include <numeric>
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 namespace
 {
-int followChain(int index, std::map<int, int> &merge)
+/**
+ * A union-find over point indices in which the caller picks the root of each
+ * union, so that a set's root can stand for the whole set
+ */
+class Forest
 {
-  while (merge[index] != index)
+public:
+  explicit Forest(int count) : parent(count)
   {
-    index = merge[index];
+    std::iota(parent.begin(), parent.end(), 0);
   }
-  return index;
-}
+
+  /** Returns the root of the set holding item */
+  int Find(int item)
+  {
+    while (parent[item] != item)
+    {
+      // Path halving keeps later searches short
+      parent[item] = parent[parent[item]];
+      item = parent[item];
+    }
+    return item;
+  }
+
+  /** Joins the set holding item into the set holding onto, keeping the
+   * latter's root */
+  void Attach(int item, int onto) { parent[Find(item)] = Find(onto); }
+
+private:
+  std::vector<int> parent;
+};
 } // namespace
 
 template <typename T>
@@ -108,131 +133,105 @@ void MorseComplex<T>::SteepestEdge()
 }
 
 template <typename T>
-void MorseComplex<T>::OfferMergePair(map_pi_pfi &pairs, int_pair pair, T pers,
-                                     int saddleIdx)
+bool MorseComplex<T>::Above(int a, int b) const
 {
-  const auto known = pairs.find(pair);
-  if (known != pairs.end())
-  {
-    const T knownPers = known->second.first;
-    const int knownSaddle = known->second.second;
-    if (!(pers < knownPers || (pers == knownPers && knownSaddle < saddleIdx)))
-    {
-      return;
-    }
-    known->second = std::pair<T, int>(pers, saddleIdx);
-  }
-  else
-  {
-    pairs[pair] = std::pair<T, int>(pers, saddleIdx);
-  }
-  maxHierarchy[pair.first].parent = pair.second;
-  maxHierarchy[pair.first].saddle = saddleIdx;
+  return y[a] > y[b] || (y[a] == y[b] && a > b);
 }
 
 template <typename T>
-typename MorseComplex<T>::map_pi_pfi MorseComplex<T>::InitialMergePairs()
+std::vector<typename MorseComplex<T>::death> MorseComplex<T>::SweepMaxima()
 {
-  // store as pairs of extrema such that p.first merges to p.second (e.g.
-  // p.second is the max with the larger function value
-  map_pi_pfi pinv;
-  for (int i = 0; i < Size(); i++)
+  const int count = Size();
+  const auto above = [this](int a, int b) { return Above(a, b); };
+
+  std::vector<int> order(count);
+  std::iota(order.begin(), order.end(), 0);
+  std::sort(order.begin(), order.end(), above);
+
+  // The sweep visits points out of index order, where looking each one up in
+  //  the neighbor map costs more than copying the map once
+  std::vector<std::vector<int>> adjacency(count);
+  for (const auto &[point, adjacent] : neighbors)
   {
-    const int e1 = flow[i];
-    for (const int j : neighbors[i])
-    {
-      const int e2 = flow[j];
-      if (e1 == e2)
-      {
-        continue;
-      }
-
-      // p should have the merging index in the first position and the parent
-      //  in the second
-      int_pair p(e1, e2);
-      if (y[e1] > y[e2] || (y[e1] == y[e2] && e1 > e2))
-      {
-        p.first = e2;
-        p.second = e1;
-      }
-
-      const int saddleIdx = y[i] < y[j] ? i : j;
-      OfferMergePair(pinv, p, y[p.first] - y[saddleIdx], saddleIdx);
-    }
+    adjacency[point].assign(adjacent.begin(), adjacent.end());
   }
-  return pinv;
+
+  // Track the components of the superlevel sets with a union-find rooted at
+  //  each component's maximum
+  Forest components(count);
+  std::vector<bool> swept(count, false);
+  std::vector<death> deaths;
+  std::vector<int> tops;
+  for (const int point : order)
+  {
+    swept[point] = true;
+
+    // The maxima of the components point joins: its higher neighbors'
+    tops.clear();
+    for (const int neighbor : adjacency[point])
+    {
+      if (swept[neighbor])
+      {
+        tops.push_back(components.Find(neighbor));
+      }
+    }
+    // A point without a higher neighbor is a maximum, starting a component
+    if (tops.empty())
+    {
+      continue;
+    }
+    std::sort(tops.begin(), tops.end());
+    tops.erase(std::unique(tops.begin(), tops.end()), tops.end());
+
+    // All but the highest of them die here
+    const int oldest = *std::min_element(tops.begin(), tops.end(), above);
+    for (const int top : tops)
+    {
+      if (top != oldest)
+      {
+        deaths.emplace_back(y[top] - y[point], point, top);
+        components.Attach(top, oldest);
+      }
+    }
+    components.Attach(point, oldest);
+  }
+  return deaths;
 }
 
 template <typename T>
 void MorseComplex<T>::ComputeMaximaPersistence()
 {
-  merge_queue persistence;
-  for (const auto &pair : InitialMergePairs())
+  // The sweep merges in order of saddle height, but each maximum records the
+  //  one it merges into when the merges are ordered by persistence: replay
+  //  them in that order. Equal persistences keep the sweep's order, so a
+  //  maximum never merges into one that dies at a higher saddle.
+  std::vector<death> deaths = SweepMaxima();
+  std::stable_sort(deaths.begin(), deaths.end(),
+                   [](const death &left, const death &right)
+                   { return std::get<0>(left) < std::get<0>(right); });
+
+  Forest merged(Size());
+  for (const auto &[persistence, saddle, dying] : deaths)
   {
-    persistence.insert(merge_candidate(pair.second, pair.first));
-  }
-
-  // compute final persistences - recursively merge smallest persistence
-  // extrema and update remaining peristencies depending on the merge
-
-  // First, set each maximum to merge into itself
-  std::map<int, int> merge;
-  for (const auto &maximum : maxHierarchy)
-  {
-    merge[maximum.first] = maximum.first;
-  }
-
-  map_pi_pfi pinv2;
-  while (!persistence.empty())
-  {
-    const auto next = persistence.begin();
-    int_pair p = next->second;
-
-    // store old extrema merging pair and persistence
-    const int_pair pold = p;
-    const double pers = next->first.first;
-    const int saddleIdx = next->first.second;
-
-    // find new marging pair, based on possible previous merges
-    // make sure that p.first is the less significant extrema as before
-    p.first = followChain(p.first, merge);
-    p.second = followChain(p.second, merge);
-
-    if (y[p.first] > y[p.second])
+    // A maximum merges into whatever the region its saddle flows to has
+    //  merged into by then, or, if that is itself, into whatever the
+    //  smallest-indexed of the other regions above its saddle has
+    int parent = merged.Find(flow[saddle]);
+    if (parent == dying)
     {
-      std::swap(p.second, p.first);
+      int region = -1;
+      for (const int neighbor : neighbors[saddle])
+      {
+        if (Above(neighbor, saddle) && merged.Find(flow[neighbor]) != dying &&
+            (region == -1 || flow[neighbor] < region))
+        {
+          region = flow[neighbor];
+        }
+      }
+      parent = merged.Find(region);
     }
-
-    // remove current merge pair from list
-    persistence.erase(next);
-
-    // are the extrema already merged?
-    if (p.first == p.second)
-    {
-      continue;
-    }
-
-    // check if there is new merge pair with increased persistence (or same
-    //  persistence and a larger index maximum)
-    const T diff = y[p.first] - y[pold.first];
-    if (diff > 0 || (diff == 0 && p.first > pold.first))
-    {
-      // if the persistence increased insert into the persistence list and
-      // merge possible other extrema with smaller persistence values first
-      const double npers = pers + diff;
-      persistence.insert(
-          merge_candidate(std::pair<T, int>(npers, saddleIdx), p));
-    }
-    // otherwise merge the pair, unless it has been merged before
-    else if (pinv2.find(p) == pinv2.end())
-    {
-      merge[p.first] = p.second;
-      maxHierarchy[p.first].persistence = pers;
-      maxHierarchy[p.first].parent = p.second;
-      maxHierarchy[p.first].saddle = saddleIdx;
-
-      pinv2[p] = std::pair<T, int>(pers, saddleIdx);
-    }
+    merged.Attach(dying, parent);
+    maxHierarchy[dying] = Merge<T>(persistence, saddle, parent);
   }
 }
 
