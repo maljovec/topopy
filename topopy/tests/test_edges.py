@@ -6,7 +6,7 @@ import nglpy as ngl
 import numpy as np
 import pytest
 
-from topopy._topology import MergeTreeFloat, MorseComplexFloat
+from topopy._topology import MergeTree, MorseComplex
 from topopy.TopologicalObject import _edge_array
 
 from .test_functions import generate_test_grid_2d
@@ -82,20 +82,20 @@ EDGES = np.array([[0, 1], [1, 2]], dtype=np.int64)
 def test_edge_out_of_range(bad):
     edges = np.array(bad, dtype=np.int64)
     with pytest.raises(IndexError):
-        MergeTreeFloat(X, Y, edges)
+        MergeTree(X, Y, edges)
     with pytest.raises(IndexError):
-        MorseComplexFloat(X, Y, edges)
+        MorseComplex(X, Y, edges)
 
 
 def test_mismatched_rows():
     with pytest.raises(ValueError, match="one entry per row"):
-        MergeTreeFloat(X, Y[:2], EDGES)
+        MergeTree(X, Y[:2], EDGES)
     with pytest.raises(ValueError, match="one entry per row"):
-        MorseComplexFloat(X, Y[:2], EDGES)
+        MorseComplex(X, Y[:2], EDGES)
 
 
 def test_edge_direction_and_order_do_not_matter():
-    tree = MergeTreeFloat(X, Y, EDGES)
-    flipped = MergeTreeFloat(X, Y, EDGES[::-1, ::-1].copy())
+    tree = MergeTree(X, Y, EDGES)
+    flipped = MergeTree(X, Y, EDGES[::-1, ::-1].copy())
     assert tree.Edges() == flipped.Edges()
     assert tree.AugmentedEdges() == flipped.AugmentedEdges()

@@ -2,12 +2,12 @@ import numpy
 import numpy.typing
 
 
-class MorseComplexFloat:
+class MorseComplex:
     def __init__(self, X: numpy.typing.NDArray[numpy.number], Y: numpy.typing.NDArray[numpy.number], edges: numpy.typing.NDArray[numpy.integer]) -> None: ...
 
     def to_json(self) -> str: ...
 
-class MergeTreeFloat:
+class MergeTree:
     def __init__(self, X: numpy.typing.NDArray[numpy.number], Y: numpy.typing.NDArray[numpy.number], edges: numpy.typing.NDArray[numpy.integer]) -> None: ...
 
     def Nodes(self) -> dict[int, float]: ...
