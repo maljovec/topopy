@@ -88,9 +88,9 @@ def test_edge_out_of_range(bad):
 
 
 def test_mismatched_rows():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="one entry per row"):
         MergeTreeFloat(X, Y[:2], EDGES)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="one entry per row"):
         MorseComplexFloat(X, Y[:2], EDGES)
 
 

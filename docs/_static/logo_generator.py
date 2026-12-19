@@ -113,7 +113,7 @@ def df(_x):
 
     dist = [
         math.pow(math.sqrt(np.dot(p - c, np.dot(covar, (p - c)))), power)
-        for c, covar, power in zip(centers, covars, powers)
+        for c, covar, power in zip(centers, covars, powers, strict=True)
     ]
 
     min_dist = min(dist)
@@ -171,7 +171,7 @@ mins = []
 maxs = []
 saddles = []
 saddle_ptrs = {}
-for key in msc.get_partitions().keys():
+for key in msc.get_partitions():
     mins.append(key[0])
     maxs.append(key[1])
 

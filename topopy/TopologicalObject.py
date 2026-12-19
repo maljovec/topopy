@@ -10,8 +10,6 @@ import numpy as np
 import numpy.typing as npt
 import sklearn.preprocessing
 
-# import nglpy_cuda as ngl
-
 logger = logging.getLogger(__name__)
 
 
@@ -148,7 +146,8 @@ class TopologicalObject:
         else:
             warnings.warn(
                 f'Aggregator "{aggregator}" not understood. '
-                "Skipping sample aggregation."
+                "Skipping sample aggregation.",
+                stacklevel=2,
             )
             return X, Y
 
@@ -170,7 +169,8 @@ class TopologicalObject:
 
         warnings.warn(
             "Domain space duplicates caused a data reduction. "
-            + f"Original size: {old_size} vs. New size: {new_size}"
+            + f"Original size: {old_size} vs. New size: {new_size}",
+            stacklevel=2,
         )
         for i in range(new_size):
             filtered_rows = inverse == i
@@ -297,7 +297,7 @@ class TopologicalObject:
 
         """
         data = np.genfromtxt(filename, dtype=float, delimiter=delimiter, names=True)
-        data = data.view(np.float64).reshape(data.shape + (-1,))
+        data = data.view(np.float64).reshape((*data.shape, -1))
 
         X = data[:, 0:-1]
         Y = data[:, -1]
@@ -329,13 +329,13 @@ class TopologicalObject:
 
         """
         if rows is None:
-            rows = list(range(0, self.get_sample_size()))
+            rows = list(range(self.get_sample_size()))
         if cols is None:
-            cols = list(range(0, self.get_dimensionality()))
+            cols = list(range(self.get_dimensionality()))
 
         if not isinstance(rows, Iterable):
             rows = [rows]
-        rows = sorted(list(set(rows)))
+        rows = sorted(set(rows))
 
         retValue = self.Xnorm[rows, :]
         return retValue[:, cols]
@@ -364,13 +364,13 @@ class TopologicalObject:
 
         """
         if rows is None:
-            rows = list(range(0, self.get_sample_size()))
+            rows = list(range(self.get_sample_size()))
         if cols is None:
-            cols = list(range(0, self.get_dimensionality()))
+            cols = list(range(self.get_dimensionality()))
 
         if not isinstance(rows, Iterable):
             rows = [rows]
-        rows = sorted(list(set(rows)))
+        rows = sorted(set(rows))
 
         retValue = self.X[rows, :]
         if len(rows) == 0:
@@ -395,11 +395,11 @@ class TopologicalObject:
 
         """
         if indices is None:
-            indices = list(range(0, self.get_sample_size()))
+            indices = list(range(self.get_sample_size()))
         else:
             if not isinstance(indices, Iterable):
                 indices = [indices]
-            indices = sorted(list(set(indices)))
+            indices = sorted(set(indices))
 
         if len(indices) == 0:
             return []
@@ -470,14 +470,6 @@ class TopologicalObject:
 
         temp_x = self.X.round(decimals=TopologicalObject.precision)
         unique_xs = len(np.unique(temp_x, axis=0))
-
-        # unique_ys = len(np.unique(self.Y, axis=0))
-        # if len(self.Y) != unique_ys:
-        #     warnings.warn('Range space has duplicates. Simulation of '
-        #                   'simplicity may help, but artificial noise may '
-        #                   'occur in flat regions of the domain. Sample size:'
-        #                   '{} vs. Unique Records: {}'.format(len(self.Y),
-        #                                                      unique_ys))
 
         if len(self.X) != unique_xs:
             raise ValueError(

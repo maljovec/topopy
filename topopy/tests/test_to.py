@@ -41,8 +41,19 @@ def to(X, Y, graph):
 DUPLICATES = np.vstack((np.ones((10, 2)), [[0, 0]]))
 SCALAR_Y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 100])
 VECTOR_Y = np.array(
-    [[0, 9], [1, 8], [2, 7], [3, 6], [4, 5], [5, 4], [6, 3], [7, 2], [8, 1], [9, 0]]
-    + [[100, 0]]
+    [
+        [0, 9],
+        [1, 8],
+        [2, 7],
+        [3, 6],
+        [4, 5],
+        [5, 4],
+        [6, 3],
+        [7, 2],
+        [8, 1],
+        [9, 0],
+        [100, 0],
+    ]
 )
 
 
@@ -116,7 +127,7 @@ def test_aggregation_without_duplicates():
 
 def test_build_with_duplicates():
     # Duplicates are an error unless an aggregator is given
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Domain space has duplicates"):
         topopy.TopologicalObject().build(DUPLICATES, SCALAR_Y)
 
     graph = ngl.EmptyRegionGraph(max_neighbors=10)

@@ -80,7 +80,7 @@ target-version = "py311"
 extend-exclude = ["topopy/_topology.pyi"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF", "PIE", "RET", "PT", "ERA"]
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
