@@ -56,12 +56,27 @@ exclude_dirs = ["tests", ".tox", ".venv"]
 [tool.cibuildwheel]
 build-frontend = "build[uv]"
 # cp312 builds the abi3 wheel; cp313 and later reuse it, so they only install
-# and test that wheel (and abi3audit checks it) instead of building their own
-build = ["cp311-*", "cp312-*", "cp313-*", "cp314-*", "cp315-*"]
+# and test that wheel (and abi3audit checks it) instead of building their own.
+# Free-threaded Python can't use the Stable ABI, so cp314t and later each get
+# their own wheel
+build = [
+    "cp311-*", "cp312-*", "cp313-*", "cp314-*", "cp315-*",
+    "cp314t-*", "cp315t-*",
+]
 test-requires = ["pytest"]
 test-sources = ["topopy/tests"]
 test-command = "pytest topopy/tests"
 test-skip = ["*-musllinux_*", "*-win32"]
+
+# On free-threaded Python, check that loading the extension leaves the GIL off,
+# then run the tests without the GIL even if a dependency without free-threaded
+# support would turn it back on
+[[tool.cibuildwheel.overrides]]
+select = "cp31?t-*"
+test-command = [
+    '''python -c "import importlib.machinery as m, importlib.util as u, sys; path = u.find_spec('topopy').submodule_search_locations; u.module_from_spec(m.PathFinder.find_spec('_topology', path)); assert not sys._is_gil_enabled()"''',
+    "python -X gil=0 -m pytest topopy/tests",
+]
 
 # nanobind uses C++17 aligned allocation, which needs macOS 10.14+; Intel
 # Python builds otherwise target 10.9
