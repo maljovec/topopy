@@ -53,18 +53,26 @@ def test_get_classification(mc, idx, expected):
 
 
 def test_get_current_labels(mc):
-    assert set(mc.get_current_labels()) == {1189, 1170, 410, 429}
+    labels = mc.get_current_labels()
+    assert type(labels) is list
+    assert all(type(label) is int for label in labels)
+    assert set(labels) == {1189, 1170, 410, 429}
 
     mc.set_persistence(mc.persistences[-1])
-    assert set(mc.get_current_labels()) == {410}
+    assert mc.get_current_labels() == [410]
 
 
 def test_get_label(mc, Y):
-    assert mc.get_label(0) == 410
-    # Without indices, every point's label
-    assert len(np.asarray(mc.get_label())) == len(Y)
-    np.testing.assert_array_equal(np.ravel(mc.get_label([0, 1])), [410, 410])
+    # A list of ints for one index, several, everything, and nothing
+    assert mc.get_label(0) == [410]
+    assert mc.get_label([1, 0]) == [410, 410]
     assert mc.get_label([]) == []
+    labels = mc.get_label()
+    assert type(labels) is list
+    assert all(type(label) is int for label in labels)
+    assert len(labels) == len(Y)
+    for label, indices in mc.get_partitions().items():
+        assert {labels[i] for i in indices} == {label}
 
 
 def test_get_merge_sequence(mc):

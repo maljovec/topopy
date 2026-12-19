@@ -1,8 +1,7 @@
-import collections
 import json
 import logging
 import time
-from collections.abc import Callable, Iterable, KeysView
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -31,7 +30,9 @@ class MorseSmaleComplex(TopologicalObject):
     aggregator : str
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
-        the code will error if duplicates are identified.
+        the code will error if duplicates are identified. The unique points
+        keep the order in which they first appear in the input, and after
+        ``build``, ``inverse[i]`` is the index of input row ``i`` among them.
     debug : bool, optional
         Deprecated and ignored. Build steps and their durations are logged at
         DEBUG on the ``topopy`` loggers instead.
@@ -353,7 +354,7 @@ class MorseSmaleComplex(TopologicalObject):
 
     def get_label(
         self, indices: int | Iterable[int] | None = None
-    ) -> tuple[int, int] | npt.NDArray[np.object_] | list[Any] | None:
+    ) -> list[tuple[int, int]]:
         """Returns the label pair indices requested by the user
 
         Parameters
@@ -365,12 +366,13 @@ class MorseSmaleComplex(TopologicalObject):
         -------
         list of tuple(int, int)
             A list of integer 2-tuples specifying the minimum and maximum index
-            of the specified rows, respectively.
+            of the specified rows, respectively, in ascending row order, even
+            when a single index is requested.
 
         """
         if indices is None:
             indices = list(range(self.get_sample_size()))
-        elif isinstance(indices, collections.abc.Iterable):
+        elif isinstance(indices, Iterable):
             indices = sorted(set(indices))
         else:
             indices = [indices]
@@ -378,34 +380,26 @@ class MorseSmaleComplex(TopologicalObject):
         if len(indices) == 0:
             return []
         partitions = self.get_partitions(self.persistence)
-        labels_by_index = {}
-        for label, partition_indices in partitions.items():
-            for idx in np.intersect1d(partition_indices, indices):
-                labels_by_index[idx] = label
+        keys = list(partitions)
+        # The position in keys of each sample's label
+        which = np.empty(self.get_sample_size(), dtype=np.intp)
+        for i, partition_indices in enumerate(partitions.values()):
+            which[partition_indices] = i
+        return [keys[i] for i in which[indices]]
 
-        # Fill element-wise so numpy keeps each label as a tuple, rather than
-        # trying to build a 2D array
-        labels = np.empty(len(indices), dtype=object)
-        for i, idx in enumerate(indices):
-            labels[i] = labels_by_index.get(idx)
-        if len(indices) == 1:
-            return labels[0]
-        return labels
-
-    def get_current_labels(self) -> KeysView[tuple[int, int]]:
+    def get_current_labels(self) -> list[tuple[int, int]]:
         """Returns a list of tuples that specifies the min-max index labels
-        associated to each input sample
+        associated to the input samples
 
         Returns
         -------
         list of tuple(int, int)
             a list of non-negative integer tuples specifying the min-max index
-            labels associated to each input sample at the current level of
+            labels associated to the input samples at the current level of
             persistence
 
         """
-        partitions = self.get_partitions(self.persistence)
-        return partitions.keys()
+        return list(self.get_partitions(self.persistence))
 
     def get_sample_size(self, key: tuple[int, int] | None = None) -> int:
         """Returns the number of samples in the input data
