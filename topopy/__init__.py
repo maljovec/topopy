@@ -6,8 +6,6 @@ local gradient.
 
 """
 
-from __future__ import absolute_import
-
 import importlib.metadata
 
 from .ContourTree import ContourTree

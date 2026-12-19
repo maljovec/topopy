@@ -45,7 +45,7 @@ class MorseSmaleComplex(TopologicalObject):
         aggregator: str | Callable[[npt.NDArray[Any]], Any] | None = None,
         debug: bool | None = None,
     ) -> None:
-        super(MorseSmaleComplex, self).__init__(
+        super().__init__(
             graph=graph,
             normalization=normalization,
             aggregator=aggregator,
@@ -61,7 +61,7 @@ class MorseSmaleComplex(TopologicalObject):
         None
 
         """
-        super(MorseSmaleComplex, self).reset()
+        super().reset()
 
         self.base_partitions = {}
         self.merge_sequence = {}
@@ -96,7 +96,7 @@ class MorseSmaleComplex(TopologicalObject):
         None
 
         """
-        super(MorseSmaleComplex, self).build(X, Y)
+        super().build(X, Y)
 
         start = time.perf_counter()
 
