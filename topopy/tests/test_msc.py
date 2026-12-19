@@ -81,16 +81,24 @@ def test_get_current_labels(msc):
         (39, 429),
     }
 
+    assert type(msc.get_current_labels()) is list
+
     msc.set_persistence(msc.persistences[-1])
-    assert set(msc.get_current_labels()) == {(1599, 410)}
+    assert msc.get_current_labels() == [(1599, 410)]
 
 
 def test_get_label(msc, Y):
-    assert msc.get_label(0) == (0, 410)
-    # Without indices, every point's label
-    assert len(np.asarray(msc.get_label())) == len(Y)
-    assert list(msc.get_label([0, 1])) == [(0, 410), (0, 410)]
+    # A list of tuples for one index, several, everything, and nothing
+    assert msc.get_label(0) == [(0, 410)]
+    assert msc.get_label([1, 0]) == [(0, 410), (0, 410)]
     assert msc.get_label([]) == []
+    labels = msc.get_label()
+    assert type(labels) is list
+    assert all(type(label) is tuple for label in labels)
+    assert all(type(i) is int for label in labels for i in label)
+    assert len(labels) == len(Y)
+    for label, indices in msc.get_partitions().items():
+        assert {labels[i] for i in indices} == {label}
 
 
 def test_get_merge_sequence(msc):
