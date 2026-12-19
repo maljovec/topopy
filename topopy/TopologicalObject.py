@@ -372,7 +372,7 @@ class TopologicalObject:
         self,
         rows: int | Iterable[int] | None = None,
         cols: int | Sequence[int] | None = None,
-    ) -> npt.NDArray[Any] | list[Any]:
+    ) -> npt.NDArray[Any]:
         """Returns the input data requested by the user
 
 
@@ -401,13 +401,9 @@ class TopologicalObject:
         rows = sorted(set(rows))
 
         retValue = self.X[rows, :]
-        if len(rows) == 0:
-            return []
         return retValue[:, cols]
 
-    def get_y(
-        self, indices: int | Iterable[int] | None = None
-    ) -> npt.NDArray[Any] | list[Any]:
+    def get_y(self, indices: int | Iterable[int] | None = None) -> npt.NDArray[Any]:
         """Returns the output data requested by the user
 
         Parameters
@@ -429,9 +425,7 @@ class TopologicalObject:
                 indices = [indices]
             indices = sorted(set(indices))
 
-        if len(indices) == 0:
-            return []
-        return self.Y[indices]
+        return np.asarray(self.Y)[indices]
 
     def get_sample_size(self) -> int:
         """Returns the number of samples in the input data
