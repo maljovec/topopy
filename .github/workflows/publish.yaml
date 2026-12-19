@@ -36,16 +36,22 @@ jobs:
             esac
           done
       # cibuildwheel builds the abi3 wheel on 3.12 and tests it on each later
-      # Python; a cp313+ wheel means the build silently dropped the Stable ABI
-      - name: Check for only cp311 and abi3 wheels
+      # Python; a cp313+ wheel for the regular (GIL) build means the build
+      # silently dropped the Stable ABI. Free-threaded Python gets its own
+      # wheels, since it can't use the Stable ABI
+      - name: Check for only cp311, abi3 and free-threaded wheels
         shell: bash
         run: |
           shopt -s nullglob
           cp311=(wheelhouse/*-cp311-cp311-*.whl)
           abi3=(wheelhouse/*-cp312-abi3-*.whl)
-          other=(wheelhouse/*-cp31[3-9]-*.whl)
-          if [ ${#cp311[@]} -eq 0 ] || [ ${#abi3[@]} -eq 0 ] || [ ${#other[@]} -ne 0 ]; then
-            echo "::error::Expected cp311 and cp312-abi3 wheels only"
+          cp314t=(wheelhouse/*-cp314-cp314t-*.whl)
+          cp315t=(wheelhouse/*-cp315-cp315t-*.whl)
+          other=(wheelhouse/*-cp31[3-9]-cp31[3-9]-*.whl)
+          if [ ${#cp311[@]} -eq 0 ] || [ ${#abi3[@]} -eq 0 ] ||
+             [ ${#cp314t[@]} -eq 0 ] || [ ${#cp315t[@]} -eq 0 ] ||
+             [ ${#other[@]} -ne 0 ]; then
+            echo "::error::Expected cp311, cp312-abi3, cp314t and cp315t wheels only"
             exit 1
           fi
 

@@ -8,9 +8,11 @@ find_package(Python 3.11 REQUIRED
 find_package(nanobind CONFIG REQUIRED)
 
 # STABLE_ABI builds against the Stable ABI on Python 3.12+ (a regular module on
-# 3.11); NOMINSIZE keeps the usual -O3 release flags instead of optimizing for
-# size
-nanobind_add_module(_topology STABLE_ABI NOMINSIZE topology_bindings.cpp
+# 3.11 and on free-threaded Python); FREE_THREADED marks the module safe to run
+# without the GIL on free-threaded Python; NOMINSIZE keeps the usual -O3
+# release flags instead of optimizing for size
+nanobind_add_module(_topology STABLE_ABI FREE_THREADED NOMINSIZE
+                    topology_bindings.cpp
                     MorseComplex.cpp MergeTree.cpp UnionFind.cpp utils.cpp)
 # The bindings use std::optional
 target_compile_features(_topology PRIVATE cxx_std_17)

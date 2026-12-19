@@ -57,7 +57,8 @@ Install topopy and its dependencies with pip_::
     pip install topopy
 
 Prebuilt wheels are available for Python 3.11 and newer on Linux, macOS, and
-Windows. pip also installs topopy's dependencies:
+Windows, including free-threaded Python 3.14t and 3.15t. pip also installs
+topopy's dependencies:
 
 * scipy_
 * numpy_
@@ -71,6 +72,12 @@ Windows. pip also installs topopy's dependencies:
 .. _scikit-learn: https://scikit-learn.org/
 .. _networkx: https://networkx.org/
 .. _nglpy: https://github.com/maljovec/nglpy
+
+Several threads can build topopy objects at once, and the C++ work runs in
+parallel. Give each thread its own topopy object and its own nglpy graph:
+building, ``set_persistence``, and ``check_duplicates`` change an object, so
+don't share one while it changes. A finished object can be read from any
+number of threads.
 
 To build from source instead, you need a C++17 compiler. Clone the repository
 and install it with pip, which also builds the C++ extension::
