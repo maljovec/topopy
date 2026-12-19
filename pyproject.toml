@@ -55,7 +55,13 @@ exclude_dirs = ["tests", ".tox", ".venv"]
 
 [tool.cibuildwheel]
 build-frontend = "build[uv]"
+# cp312 builds the abi3 wheel; cp313 and later reuse it, so they only install
+# and test that wheel (and abi3audit checks it) instead of building their own
 build = ["cp311-*", "cp312-*", "cp313-*", "cp314-*", "cp315-*"]
+test-requires = ["pytest"]
+test-sources = ["topopy/tests"]
+test-command = "pytest topopy/tests"
+test-skip = ["*-musllinux_*", "*-win32"]
 
 # nanobind uses C++17 aligned allocation, which needs macOS 10.14+; Intel
 # Python builds otherwise target 10.9
@@ -86,6 +92,9 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF", "PIE", "RET", "PT",
 minimum-version = "build-system.requires"
 metadata.version.provider = "scikit_build_core.metadata.setuptools_scm"
 wheel.exclude = ["topopy/tests"]
+# One Stable ABI (abi3) wheel covers Python 3.12 and later; 3.11 keeps a cp311
+# wheel
+wheel.py-api = "cp312"
 
 [tool.setuptools_scm]
 
