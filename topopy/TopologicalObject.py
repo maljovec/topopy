@@ -69,7 +69,9 @@ class TopologicalObject:
     aggregator : str
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
-        the code will error if duplicates are identified.
+        the code will error if duplicates are identified. The unique points
+        keep the order in which they first appear in the input, and after
+        ``build``, ``inverse[i]`` is the index of input row ``i`` among them.
     debug : bool, optional
         Deprecated and ignored. Build steps and their durations are logged at
         DEBUG on the ``topopy`` loggers instead.
@@ -87,6 +89,9 @@ class TopologicalObject:
     X: Any
     Y: Any
     Xnorm: Any
+    # Index of each input row in X, which differs only when aggregator=
+    # collapsed duplicates
+    inverse: npt.NDArray[np.intp]
 
     @staticmethod
     def aggregate_duplicates(
@@ -120,9 +125,22 @@ class TopologicalObject:
         tuple(np.ndarray, np.array)
             A tuple where the first value is an m'-by-n array specifying the
             unique domain samples and the second value is an m' vector
-            specifying the associated range values. m' <= m.
+            specifying the associated range values. m' <= m. The unique
+            samples keep the order in which they first appear in X.
 
         """
+        X, Y, _ = TopologicalObject._aggregate(X, Y, aggregator, precision)
+        return X, Y
+
+    @staticmethod
+    def _aggregate(
+        X: npt.NDArray[Any],
+        Y: npt.NDArray[Any],
+        aggregator: str | Callable[[npt.NDArray[Any]], Any],
+        precision: int,
+    ) -> tuple[npt.NDArray[Any], npt.NDArray[Any], npt.NDArray[np.intp]]:
+        """Collapses duplicate rows of X as aggregate_duplicates describes, and
+        also returns the index of each input row in the collapsed rows."""
         if callable(aggregator):
             pass
         elif "min" in aggregator.lower():
@@ -147,40 +165,49 @@ class TopologicalObject:
             warnings.warn(
                 f'Aggregator "{aggregator}" not understood. '
                 "Skipping sample aggregation.",
-                stacklevel=2,
+                stacklevel=3,
             )
-            return X, Y
+            return X, Y, np.arange(len(X))
 
-        is_y_multivariate = Y.ndim > 1
-
-        X_rounded = X.round(decimals=precision)
-        unique_xs, inverse = np.unique(X_rounded, axis=0, return_inverse=True)
+        _, first, inverse = np.unique(
+            X.round(decimals=precision), axis=0, return_index=True, return_inverse=True
+        )
         inverse = inverse.reshape(-1)
 
-        old_size = len(X_rounded)
-        new_size = len(unique_xs)
+        old_size = len(X)
+        new_size = len(first)
         if old_size == new_size:
-            return X, Y
+            return X, Y, np.arange(old_size)
 
-        if not is_y_multivariate:
-            Y = np.atleast_2d(Y).T
-
-        reduced_y = np.empty((new_size, Y.shape[1]))
+        # np.unique sorts the rows; renumber them by first occurrence instead
+        order = np.argsort(first)
+        rank = np.empty_like(order)
+        rank[order] = np.arange(new_size)
+        inverse = rank[inverse]
 
         warnings.warn(
             "Domain space duplicates caused a data reduction. "
             + f"Original size: {old_size} vs. New size: {new_size}",
-            stacklevel=2,
+            stacklevel=3,
         )
-        for i in range(new_size):
-            filtered_rows = inverse == i
+
+        is_y_multivariate = Y.ndim > 1
+        if not is_y_multivariate:
+            Y = np.atleast_2d(Y).T
+
+        # Group the input rows by unique point, keeping their input order so
+        # "first" and "last" see the copies as they were passed in
+        rows = np.argsort(inverse, kind="stable")
+        groups = np.split(rows, np.cumsum(np.bincount(inverse))[:-1])
+        reduced_y = np.empty((new_size, Y.shape[1]))
+        for i, group in enumerate(groups):
             for col in range(Y.shape[1]):
-                reduced_y[i, col] = aggregator(Y[filtered_rows, col])
+                reduced_y[i, col] = aggregator(Y[group, col])
 
         if not is_y_multivariate:
             reduced_y = reduced_y.flatten()
 
-        return unique_xs, reduced_y
+        return X[first[order]], reduced_y, inverse
 
     def __init__(
         self,
@@ -218,6 +245,7 @@ class TopologicalObject:
         self.Y = []
 
         self.Xnorm = []
+        self.inverse = np.empty(0, dtype=np.intp)
 
     def __set_data(self, X: npt.NDArray[Any], Y: npt.NDArray[Any]) -> None:
         """Internally assigns the input data and normalizes it
@@ -457,9 +485,11 @@ class TopologicalObject:
 
         """
 
-        if self.aggregator is not None:
-            self.X, self.Y = TopologicalObject.aggregate_duplicates(
-                self.X, self.Y, self.aggregator
+        if self.aggregator is None:
+            self.inverse = np.arange(len(self.X))
+        else:
+            self.X, self.Y, self.inverse = TopologicalObject._aggregate(
+                self.X, self.Y, self.aggregator, TopologicalObject.precision
             )
 
         temp_x = self.X.round(decimals=TopologicalObject.precision)

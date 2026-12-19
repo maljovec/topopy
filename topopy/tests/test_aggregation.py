@@ -73,3 +73,14 @@ def test_matches_building_on_aggregated_data(cls, data):
     np.testing.assert_array_equal(obj.X, X_agg)
     np.testing.assert_array_equal(obj.Y, Y_agg)
     assert structure(obj) == structure(reference)
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+def test_inverse_maps_each_input_row(cls, data):
+    X, X_dup, Y_dup = data
+
+    obj = build(cls, X_dup, Y_dup)
+
+    # The unique points keep their input order, so the original grid comes first
+    np.testing.assert_array_equal(obj.X, X)
+    np.testing.assert_array_equal(obj.X[obj.inverse], X_dup)

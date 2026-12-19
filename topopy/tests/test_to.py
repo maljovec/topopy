@@ -69,18 +69,18 @@ def test_aggregation_default():
 @pytest.mark.parametrize(
     ("Y", "aggregator", "expected"),
     [
-        (SCALAR_Y, "min", [100, 0]),
-        (SCALAR_Y, "max", [100, 9]),
-        (SCALAR_Y, "mean", [100, 4.5]),
-        (SCALAR_Y, "average", [100, 4.5]),
-        (SCALAR_Y, "median", [100, 4.5]),
-        (VECTOR_Y, "min", [[100, 0], [0, 0]]),
-        (VECTOR_Y, "max", [[100, 0], [9, 9]]),
-        (VECTOR_Y, "mean", [[100, 0], [4.5, 4.5]]),
-        (VECTOR_Y, "median", [[100, 0], [4.5, 4.5]]),
-        (VECTOR_Y, "first", [[100, 0], [0, 9]]),
-        (VECTOR_Y, "last", [[100, 0], [9, 0]]),
-        (VECTOR_Y, lambda x: x[0], [[100, 0], [0, 9]]),
+        (SCALAR_Y, "min", [0, 100]),
+        (SCALAR_Y, "max", [9, 100]),
+        (SCALAR_Y, "mean", [4.5, 100]),
+        (SCALAR_Y, "average", [4.5, 100]),
+        (SCALAR_Y, "median", [4.5, 100]),
+        (VECTOR_Y, "min", [[0, 0], [100, 0]]),
+        (VECTOR_Y, "max", [[9, 9], [100, 0]]),
+        (VECTOR_Y, "mean", [[4.5, 4.5], [100, 0]]),
+        (VECTOR_Y, "median", [[4.5, 4.5], [100, 0]]),
+        (VECTOR_Y, "first", [[0, 9], [100, 0]]),
+        (VECTOR_Y, "last", [[9, 0], [100, 0]]),
+        (VECTOR_Y, lambda x: x[0], [[0, 9], [100, 0]]),
     ],
     ids=[
         "scalar-min",
@@ -101,7 +101,7 @@ def test_aggregation(Y, aggregator, expected):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         x, y = topopy.TopologicalObject.aggregate_duplicates(DUPLICATES, Y, aggregator)
-    assert x.tolist() == [[0, 0], [1, 1]]
+    assert x.tolist() == [[1, 1], [0, 0]]
     assert y.tolist() == expected
 
 
@@ -123,6 +123,56 @@ def test_aggregation_without_duplicates():
     x, y = topopy.TopologicalObject.aggregate_duplicates(X, Y)
     assert x.tolist() == X.tolist()
     assert y.tolist() == Y.tolist()
+
+
+class EdgeGraph:
+    """A fixed graph, so the result does not depend on nglpy."""
+
+    def __init__(self, edges):
+        self._edges = np.asarray(edges, dtype=np.int64)
+
+    def build(self, X):
+        self.X = X
+
+    def edges(self):
+        return self._edges
+
+    def neighbors(self, idx):
+        return []
+
+
+def test_aggregation_keeps_input_order():
+    X = np.array([[3.0], [1.0], [2.0], [1.0]])
+    Y = np.array([30.0, 10.0, 20.0, 12.0])
+    graph = EdgeGraph([(0, 1), (1, 2)])
+    to = topopy.TopologicalObject(graph=graph, aggregator="mean")
+    with pytest.warns(UserWarning, match="Original size: 4 vs. New size: 3"):
+        to.build(X, Y)
+
+    assert to.X.ravel().tolist() == [3.0, 1.0, 2.0]
+    assert to.Y.tolist() == [30.0, 11.0, 20.0]
+    assert to.inverse.tolist() == [0, 1, 2, 1]
+    # The graph is built on the deduplicated points in that order too
+    assert graph.X.ravel().tolist() == [3.0, 1.0, 2.0]
+
+
+def test_inverse_maps_input_rows():
+    to = topopy.TopologicalObject(
+        aggregator="first", graph=ngl.EmptyRegionGraph(max_neighbors=10)
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        to.build(DUPLICATES, SCALAR_Y)
+    assert to.inverse.tolist() == [0] * 10 + [1]
+    np.testing.assert_array_equal(to.X[to.inverse], DUPLICATES)
+
+
+@pytest.mark.parametrize("aggregator", [None, "mean"])
+def test_inverse_without_duplicates(X, Y, graph, aggregator):
+    to = topopy.TopologicalObject(graph=graph, aggregator=aggregator)
+    to.build(X, Y)
+    np.testing.assert_array_equal(to.inverse, np.arange(len(X)))
+    np.testing.assert_array_equal(to.X, X)
 
 
 def test_build_with_duplicates():
@@ -216,6 +266,7 @@ def test_reset(to):
     assert to.Xnorm == []
     assert isinstance(to.get_y(), np.ndarray)
     assert len(to.get_y()) == 0
+    assert len(to.inverse) == 0
 
 
 def test_shape_functions(to, X):
