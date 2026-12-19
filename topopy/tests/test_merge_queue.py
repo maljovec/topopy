@@ -31,8 +31,7 @@ def reference_hierarchy(Y, partitions, edges):
 
     Returns a dict mapping each dying maximum to (persistence, parent, saddle).
     """
-    # The C++ computes in single precision
-    y = np.asarray(Y, dtype=np.float32)
+    y = np.asarray(Y, dtype=float)
     flow = np.empty(len(y), dtype=np.int64)
     for maximum, items in partitions.items():
         flow[items] = maximum
@@ -75,7 +74,7 @@ def reference_hierarchy(Y, partitions, edges):
             continue
         diff = y[low] - y[old[0]]
         if diff > 0 or (diff == 0 and low > old[0]):
-            heapq.heappush(queue, (np.float32(persistence + diff), saddle, (low, high)))
+            heapq.heappush(queue, (persistence + diff, saddle, (low, high)))
         else:
             merged_into[low] = high
             hierarchy[low] = (float(persistence), high, saddle)
@@ -104,5 +103,4 @@ def test_hierarchy_matches_reference_on_noisy_data(seed):
     assert merges.keys() == expected.keys()
     for dying, (persistence, parent, saddle) in merges.items():
         assert (parent, saddle) == expected[dying][1:]
-        # to_json() writes persistence with 6 significant digits
-        assert persistence == pytest.approx(expected[dying][0], rel=1e-5)
+        assert persistence == expected[dying][0]

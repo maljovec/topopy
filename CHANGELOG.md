@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Changed
 - TODO
+- `MorseComplex`, `MorseSmaleComplex`, `MergeTree` and `ContourTree` compute
+  in double precision instead of single, and persistence reaches Python at
+  full precision instead of 6 significant digits. Persistence values change in
+  their last digits, and values that were only tied in single precision are no
+  longer tied, which can change the result where ties mattered.
 
 ### Removed
 - TODO

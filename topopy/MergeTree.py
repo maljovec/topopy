@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import numpy.typing as npt
 
-from ._topology import MergeTreeFloat
+from . import _topology
 from .TopologicalObject import Graph, TopologicalObject, _edge_array
 
 if TYPE_CHECKING:
@@ -122,7 +122,7 @@ class MergeTree(TopologicalObject):
 
         start = time.perf_counter()
 
-        self.__tree = MergeTreeFloat(
+        self.__tree = _topology.MergeTree(
             self.Xnorm,
             np.asarray(self.Y),
             _edge_array(self.graph),
@@ -145,7 +145,7 @@ class MergeTree(TopologicalObject):
         if negate:
             Y = -Y
 
-        self.__tree = MergeTreeFloat(
+        self.__tree = _topology.MergeTree(
             contour_tree.Xnorm,
             Y,
             _edge_array(contour_tree.graph),

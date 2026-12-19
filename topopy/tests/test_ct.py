@@ -35,7 +35,7 @@ def ct(X, Y, graph):
 
 
 @pytest.mark.parametrize(
-    ("short_circuit", "nodes"), [(True, 24), (False, 71)], ids=["short", "full"]
+    ("short_circuit", "nodes"), [(True, 24), (False, 52)], ids=["short", "full"]
 )
 def test_build(X, Y, graph, short_circuit, nodes):
     ct = topopy.ContourTree(graph=graph, short_circuit=short_circuit)
