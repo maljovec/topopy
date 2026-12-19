@@ -1,8 +1,10 @@
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <nanobind/nanobind.h>
@@ -19,29 +21,33 @@
 namespace nb = nanobind;
 using namespace nb::literals;
 
-typedef MorseComplex<float> MorseComplexFloat;
-typedef MergeTree<float> MergeTreeFloat;
+using MorseComplexFloat = MorseComplex<float>;
+using MergeTreeFloat = MergeTree<float>;
 
 // nanobind converts other dtypes and non-contiguous arrays to these on the way
 // in, so Python can pass whatever NumPy arrays it has.
-typedef nb::ndarray<const float, nb::ndim<2>, nb::c_contig, nb::device::cpu>
-    Matrix;
-typedef nb::ndarray<const float, nb::ndim<1>, nb::c_contig, nb::device::cpu>
-    Vector;
-typedef nb::ndarray<const int64_t, nb::shape<-1, 2>, nb::c_contig,
-                    nb::device::cpu>
-    EdgeArray;
+using Matrix =
+    nb::ndarray<const float, nb::ndim<2>, nb::c_contig, nb::device::cpu>;
+using Vector =
+    nb::ndarray<const float, nb::ndim<1>, nb::c_contig, nb::device::cpu>;
+using EdgeArray =
+    nb::ndarray<const int64_t, nb::shape<-1, 2>, nb::c_contig, nb::device::cpu>;
 
-// Stub types for the array arguments below
-#define NUMERIC_ARRAY "numpy.typing.NDArray[numpy.number]"
-#define INDEX_ARRAY "numpy.typing.NDArray[numpy.integer]"
-
-static std::vector<float> to_vector(const float *data, size_t size)
+namespace
 {
-  return std::vector<float>(data, data + size);
+// The generated stub would demand float32/int64 arrays, but any numeric NumPy
+// array is converted on the way in, so both constructors declare these types
+constexpr const char *init_signature =
+    "def __init__(self, X: numpy.typing.NDArray[numpy.number], "
+    "Y: numpy.typing.NDArray[numpy.number], "
+    "edges: numpy.typing.NDArray[numpy.integer]) -> None";
+
+std::vector<float> to_vector(const float *data, size_t size)
+{
+  return {data, data + size};
 }
 
-static void check_rows(const char *name, size_t rows, size_t expected)
+void check_rows(const char *name, size_t rows, size_t expected)
 {
   if (rows != expected)
   {
@@ -53,76 +59,77 @@ static void check_rows(const char *name, size_t rows, size_t expected)
 
 // Expands the (E, 2) array of undirected edges into the neighborhood map the
 // C++ classes take, listing each edge under both of its endpoints.
-static std::map<int, std::set<int>> to_neighborhoods(const EdgeArray &edges,
-                                                     size_t count)
+std::map<int, std::set<int>> to_neighborhoods(const EdgeArray &edges,
+                                              size_t count)
 {
   std::map<int, std::set<int>> neighborhoods;
   for (size_t e = 0; e < edges.shape(0); e++)
   {
     int64_t a = edges(e, 0);
     int64_t b = edges(e, 1);
-    if (a < 0 || b < 0 || (size_t)a >= count || (size_t)b >= count)
+    if (a < 0 || b < 0 || static_cast<size_t>(a) >= count ||
+        static_cast<size_t>(b) >= count)
     {
       throw nb::index_error("edges must index rows of X");
     }
-    neighborhoods[(int)a].insert((int)b);
-    neighborhoods[(int)b].insert((int)a);
+    neighborhoods[static_cast<int>(a)].insert(static_cast<int>(b));
+    neighborhoods[static_cast<int>(b)].insert(static_cast<int>(a));
   }
   return neighborhoods;
 }
+} // namespace
 
 // Only the float instantiations and the methods the Python layer calls are
 // bound; everything else stays internal to the C++ code.
+// NB_MODULE expands to nanobind's own definitions, which these checks flag,
+// and m is its own by-value parameter
+// NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,cppcoreguidelines-pro-type-cstyle-cast,misc-use-anonymous-namespace,bugprone-signed-bitwise,cppcoreguidelines-avoid-non-const-global-variables,performance-unnecessary-value-param)
 NB_MODULE(_topology, m)
 {
   nb::class_<MorseComplexFloat>(m, "MorseComplexFloat")
       .def(
           "__init__",
-          [](MorseComplexFloat *self, Matrix X, Vector Y, EdgeArray edges)
+          [](MorseComplexFloat *self, const Matrix &X, const Vector &Y,
+             const EdgeArray &edges)
           {
-            size_t count = X.shape(0);
+            const size_t count = X.shape(0);
             check_rows("Y", Y.shape(0), count);
-            std::vector<float> Xv = to_vector(X.data(), X.size());
-            std::vector<float> Yv = to_vector(Y.data(), Y.size());
+            std::vector<float> xValues = to_vector(X.data(), X.size());
+            std::vector<float> yValues = to_vector(Y.data(), Y.size());
             std::map<int, std::set<int>> neighborhoods =
                 to_neighborhoods(edges, count);
             // Build into a local without the GIL; everything it reads is a
             // C++ copy made above, so no Python object is touched meanwhile
             std::optional<MorseComplexFloat> result;
             {
-              nb::gil_scoped_release release;
-              result.emplace(Xv, Yv, neighborhoods);
+              const nb::gil_scoped_release release;
+              result.emplace(xValues, yValues, neighborhoods);
             }
             new (self) MorseComplexFloat(std::move(*result));
           },
-          // The generated stub would demand float32/int64 arrays, but any
-          // numeric NumPy array is converted on the way in
-          nb::sig("def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
-                  ", edges: " INDEX_ARRAY ") -> None"),
-          "X"_a, "Y"_a, "edges"_a)
+          nb::sig(init_signature), "X"_a, "Y"_a, "edges"_a)
       .def("to_json", &MorseComplexFloat::to_json);
 
   nb::class_<MergeTreeFloat>(m, "MergeTreeFloat")
       .def(
           "__init__",
-          [](MergeTreeFloat *self, Matrix X, Vector Y, EdgeArray edges)
+          [](MergeTreeFloat *self, const Matrix &X, const Vector &Y,
+             const EdgeArray &edges)
           {
-            size_t count = X.shape(0);
+            const size_t count = X.shape(0);
             check_rows("Y", Y.shape(0), count);
-            std::vector<float> Xv = to_vector(X.data(), X.size());
-            std::vector<float> Yv = to_vector(Y.data(), Y.size());
+            std::vector<float> xValues = to_vector(X.data(), X.size());
+            std::vector<float> yValues = to_vector(Y.data(), Y.size());
             std::map<int, std::set<int>> neighborhoods =
                 to_neighborhoods(edges, count);
             std::optional<MergeTreeFloat> result;
             {
-              nb::gil_scoped_release release;
-              result.emplace(Xv, Yv, neighborhoods);
+              const nb::gil_scoped_release release;
+              result.emplace(xValues, yValues, neighborhoods);
             }
             new (self) MergeTreeFloat(std::move(*result));
           },
-          nb::sig("def __init__(self, X: " NUMERIC_ARRAY ", Y: " NUMERIC_ARRAY
-                  ", edges: " INDEX_ARRAY ") -> None"),
-          "X"_a, "Y"_a, "edges"_a)
+          nb::sig(init_signature), "X"_a, "Y"_a, "edges"_a)
       .def("Nodes", &MergeTreeFloat::Nodes)
       .def("Root", &MergeTreeFloat::Root)
       .def("Edges", &MergeTreeFloat::Edges)

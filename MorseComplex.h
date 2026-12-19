@@ -41,19 +41,19 @@ public:
   /* Here are a list of typedefs to make things more compact and
    * readable
    */
-  typedef std::pair<int, int> int_pair;
+  using int_pair = std::pair<int, int>;
 
-  typedef typename std::map<int_pair, std::pair<T, int>> map_pi_pfi;
-  typedef typename map_pi_pfi::iterator map_pi_pfi_it;
+  using map_pi_pfi = typename std::map<int_pair, std::pair<T, int>>;
+  using map_pi_pfi_it = typename map_pi_pfi::iterator;
 
   // Merge candidates ordered by (persistence, saddle), then by the pair
   // itself. The pair is part of the key so that pairs sharing a persistence
   // and saddle are all kept, rather than overwriting one another.
-  typedef typename std::pair<std::pair<T, int>, int_pair> merge_candidate;
-  typedef typename std::set<merge_candidate> merge_queue;
+  using merge_candidate = typename std::pair<std::pair<T, int>, int_pair>;
+  using merge_queue = typename std::set<merge_candidate>;
 
-  typedef typename std::map<int, Merge<T>> persistence_map;
-  typedef typename std::map<int, Merge<T>>::iterator persistence_map_it;
+  using persistence_map = typename std::map<int, Merge<T>>;
+  using persistence_map_it = typename std::map<int, Merge<T>>::iterator;
 
   /**
    * Constructor that will decompose a passed in dataset, note the user
@@ -156,6 +156,19 @@ private:
 
   //////////////////////////////////////////////////////////////////////
   // Persistence Simplification
+
+  /**
+   * Records pair as a merge candidate through saddleIdx, unless pairs already
+   * holds it with a lower persistence (or the same persistence and a larger
+   * saddle index)
+   */
+  void OfferMergePair(map_pi_pfi &pairs, int_pair pair, T pers, int saddleIdx);
+
+  /**
+   * Returns each pair of neighboring maxima with the saddle and persistence
+   * at which they first meet
+   */
+  map_pi_pfi InitialMergePairs();
 
   /**
    * Creates the full merge hierarchy

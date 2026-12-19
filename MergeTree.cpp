@@ -1,47 +1,25 @@
 #include "MergeTree.h"
 #include "UnionFind.h"
-#include "utils.h"
 
 #include <algorithm>
-#include <cstdlib>
-#include <cstring>
-#include <iterator>
-#include <limits>
-#include <sstream>
-#include <time.h>
+#include <map>
+#include <set>
 #include <utility>
-
-template <class V>
-class vector_less
-{
-private:
-  typedef typename V::size_type size_type;
-  typedef typename V::value_type value_type;
-  vector_less();
-
-  const V &data;
-
-public:
-  vector_less(const V &vec) : data(vec) {}
-  bool operator()(const size_type &left, const size_type &right) const
-  {
-    return std::less<value_type>()(data[left], data[right]);
-  }
-};
+#include <vector>
 
 template <typename T>
 MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
                         std::map<int, std::set<int>> &neighborhoods)
 {
-  int M = Xin.size() / yin.size();
-  int N = yin.size();
+  const int M = Xin.size() / yin.size();
+  const int N = yin.size();
 
   X = std::vector<std::vector<T>>(M, std::vector<T>(N, 0));
   for (int n = 0; n < N; n++)
   {
     for (int m = 0; m < M; m++)
     {
-      X[m][n] = Xin[n * M + m];
+      X[m][n] = Xin[(n * M) + m];
     }
   }
   y = yin;
@@ -54,11 +32,8 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
     sortedIndices[i] = i;
   }
 
-  // Clever, but does not work for some reason:
-  // auto comparator = [&yin](int a, int b){ return yin[a] < yin[b]; };
-  // std::stable_sort(sortedIndices.begin(), sortedIndices.end(), comparator);
   std::stable_sort(sortedIndices.begin(), sortedIndices.end(),
-                   vector_less<std::vector<T>>(y));
+                   [this](int left, int right) { return y[left] < y[right]; });
 
   UnionFind components;
   for (int i = 0; i < N; i++)
@@ -75,21 +50,20 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
   // Walk the sorted vertices
   for (int i = 0; i < N; i++)
   {
-    int idx = sortedIndices[i];
+    const int idx = sortedIndices[i];
     std::set<int> lowerComponents;
 
     // Look at each neighbor
-    for (std::set<int>::iterator it = neighbors[idx].begin();
-         it != neighbors[idx].end(); it++)
+    for (auto it = neighbors[idx].begin(); it != neighbors[idx].end(); it++)
     {
-      int k = *it;
+      const int k = *it;
       if (y[k] < y[idx])
       {
         lowerComponents.insert(components.Find(k));
       }
     }
     // A new connected component is born
-    if (lowerComponents.size() == 0)
+    if (lowerComponents.empty())
     {
       nodes[idx] = y[idx];
 
@@ -101,13 +75,11 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
     {
       nodes[idx] = y[idx];
 
-      for (std::set<int>::iterator it = lowerComponents.begin();
-           it != lowerComponents.end(); it++)
+      for (int rep : lowerComponents)
       {
-        int rep = *it;
-        int idx2 = rep_to_node[rep];
+        const int idx2 = rep_to_node[rep];
 
-        std::pair<int, int> newEdge = std::make_pair(idx2, idx);
+        const std::pair<int, int> newEdge = std::make_pair(idx2, idx);
         edges.insert(newEdge);
         if (augmentedEdgesToLowerNode.find(idx2) !=
             augmentedEdgesToLowerNode.end())
@@ -126,18 +98,18 @@ MergeTree<T>::MergeTree(std::vector<T> &Xin, std::vector<T> &yin,
     // This point is regular, merge it with its lower component
     else
     {
-      int rep = *(lowerComponents.begin());
+      const int rep = *lowerComponents.begin();
       components.Union(rep, idx);
-      int idx2 = rep_to_node[rep];
+      const int idx2 = rep_to_node[rep];
       augmentedEdgesToLowerNode[idx2].push_back(idx);
     }
   }
 
   root = sortedIndices[N - 1];
-  int treeTopIdx = rep_to_node[components.Find(root)];
+  const int treeTopIdx = rep_to_node[components.Find(root)];
   nodes[root] = y[root];
 
-  std::pair<int, int> newEdge = std::make_pair(treeTopIdx, root);
+  const std::pair<int, int> newEdge = std::make_pair(treeTopIdx, root);
   edges.insert(std::make_pair(treeTopIdx, root));
   if (augmentedEdgesToLowerNode.find(treeTopIdx) !=
       augmentedEdgesToLowerNode.end())
