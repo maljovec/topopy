@@ -1,11 +1,16 @@
 cmake_minimum_required(VERSION 3.15...3.31)
 project(${SKBUILD_PROJECT_NAME} LANGUAGES CXX)
 
-find_package(Python 3.11 REQUIRED COMPONENTS Interpreter Development.Module)
+# SKBUILD_SABI_COMPONENT asks for Development.SABIModule when building an abi3
+# wheel; without it nanobind silently ignores STABLE_ABI
+find_package(Python 3.11 REQUIRED
+             COMPONENTS Interpreter Development.Module ${SKBUILD_SABI_COMPONENT})
 find_package(nanobind CONFIG REQUIRED)
 
-# NOMINSIZE keeps the usual -O3 release flags instead of optimizing for size
-nanobind_add_module(_topology NOMINSIZE topology_bindings.cpp
+# STABLE_ABI builds against the Stable ABI on Python 3.12+ (a regular module on
+# 3.11); NOMINSIZE keeps the usual -O3 release flags instead of optimizing for
+# size
+nanobind_add_module(_topology STABLE_ABI NOMINSIZE topology_bindings.cpp
                     MorseComplex.cpp MergeTree.cpp UnionFind.cpp utils.cpp)
 # The bindings use std::optional
 target_compile_features(_topology PRIVATE cxx_std_17)
