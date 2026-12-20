@@ -151,27 +151,27 @@ def test_aggregation_keeps_input_order():
 
     assert to.X.ravel().tolist() == [3.0, 1.0, 2.0]
     assert to.Y.tolist() == [30.0, 11.0, 20.0]
-    assert to.inverse.tolist() == [0, 1, 2, 1]
+    assert to.unique_index.tolist() == [0, 1, 2, 1]
     # The graph is built on the deduplicated points in that order too
     assert graph.X.ravel().tolist() == [3.0, 1.0, 2.0]
 
 
-def test_inverse_maps_input_rows():
+def test_unique_index_maps_input_rows():
     to = topopy.TopologicalObject(
         aggregator="first", graph=ngl.EmptyRegionGraph(max_neighbors=10)
     )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         to.build(DUPLICATES, SCALAR_Y)
-    assert to.inverse.tolist() == [0] * 10 + [1]
-    np.testing.assert_array_equal(to.X[to.inverse], DUPLICATES)
+    assert to.unique_index.tolist() == [0] * 10 + [1]
+    np.testing.assert_array_equal(to.X[to.unique_index], DUPLICATES)
 
 
 @pytest.mark.parametrize("aggregator", [None, "mean"])
-def test_inverse_without_duplicates(X, Y, graph, aggregator):
+def test_unique_index_without_duplicates(X, Y, graph, aggregator):
     to = topopy.TopologicalObject(graph=graph, aggregator=aggregator)
     to.build(X, Y)
-    np.testing.assert_array_equal(to.inverse, np.arange(len(X)))
+    np.testing.assert_array_equal(to.unique_index, np.arange(len(X)))
     np.testing.assert_array_equal(to.X, X)
 
 
@@ -266,7 +266,7 @@ def test_reset(to):
     assert to.Xnorm == []
     assert isinstance(to.get_y(), np.ndarray)
     assert len(to.get_y()) == 0
-    assert len(to.inverse) == 0
+    assert len(to.unique_index) == 0
 
 
 def test_shape_functions(to, X):

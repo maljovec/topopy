@@ -34,7 +34,9 @@ class MergeTree(TopologicalObject):
     aggregator : str
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
-        the code will error if duplicates are identified.
+        the code will error if duplicates are identified. The unique points
+        keep the order in which they first appear in the input, and after
+        ``build``, ``unique_index[i]`` is the index of input row ``i`` among them.
     debug : bool, optional
         Deprecated and ignored. Build steps and their durations are logged at
         DEBUG on the ``topopy`` loggers instead.
@@ -91,9 +93,10 @@ class MergeTree(TopologicalObject):
             else:
                 self.branches.add(e2)
 
-        # The nodes that are not branches are leaves
+        # The nodes that are not branches are leaves, apart from the root,
+        # which can itself be a branch when components merge there
         self.leaves = set(self.nodes.keys()) - self.branches
-        self.leaves.remove(self.root)
+        self.leaves.discard(self.root)
 
     def build(
         self,
@@ -141,7 +144,9 @@ class MergeTree(TopologicalObject):
         tree_type = "Split" if negate else "Join"
         start = time.perf_counter()
 
-        Y = contour_tree.Y
+        # The contour tree's ranks order the points by value, then index, and
+        # are distinct, so both trees sweep exactly opposite orders
+        Y = contour_tree._rank
         if negate:
             Y = -Y
 
