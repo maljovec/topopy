@@ -71,7 +71,7 @@ class TopologicalObject:
         duplicates are found in the domain space. Default value is None meaning
         the code will error if duplicates are identified. The unique points
         keep the order in which they first appear in the input, and after
-        ``build``, ``inverse[i]`` is the index of input row ``i`` among them.
+        ``build``, ``unique_index[i]`` is the index of input row ``i`` among them.
     debug : bool, optional
         Deprecated and ignored. Build steps and their durations are logged at
         DEBUG on the ``topopy`` loggers instead.
@@ -91,7 +91,7 @@ class TopologicalObject:
     Xnorm: Any
     # Index of each input row in X, which differs only when aggregator=
     # collapsed duplicates
-    inverse: npt.NDArray[np.intp]
+    unique_index: npt.NDArray[np.intp]
 
     @staticmethod
     def aggregate_duplicates(
@@ -245,7 +245,7 @@ class TopologicalObject:
         self.Y = []
 
         self.Xnorm = []
-        self.inverse = np.empty(0, dtype=np.intp)
+        self.unique_index = np.empty(0, dtype=np.intp)
 
     def __set_data(self, X: npt.NDArray[Any], Y: npt.NDArray[Any]) -> None:
         """Internally assigns the input data and normalizes it
@@ -486,9 +486,9 @@ class TopologicalObject:
         """
 
         if self.aggregator is None:
-            self.inverse = np.arange(len(self.X))
+            self.unique_index = np.arange(len(self.X))
         else:
-            self.X, self.Y, self.inverse = TopologicalObject._aggregate(
+            self.X, self.Y, self.unique_index = TopologicalObject._aggregate(
                 self.X, self.Y, self.aggregator, TopologicalObject.precision
             )
 

@@ -32,7 +32,9 @@ class ContourTree(TopologicalObject):
     aggregator : str
         An optional string that specifies what type of aggregation to do when
         duplicates are found in the domain space. Default value is None meaning
-        the code will error if duplicates are identified.
+        the code will error if duplicates are identified. The unique points
+        keep the order in which they first appear in the input, and after
+        ``build``, ``unique_index[i]`` is the index of input row ``i`` among them.
     debug : bool, optional
         Deprecated and ignored. Build steps and their durations are logged at
         DEBUG on the ``topopy`` loggers instead.
