@@ -128,8 +128,7 @@ class ContourTree(TopologicalObject):
             jt = self._construct_nx_tree(joinTree)
             st = self._construct_nx_tree(splitTree)
 
-        self._process_tree(jt, st)
-        self._process_tree(st, jt)
+        self._merge_trees(jt, st)
 
         # Now we have a fully augmented contour tree stored in nodes and
         # edges The rest is some convenience stuff for querying later
@@ -269,7 +268,7 @@ class ContourTree(TopologicalObject):
         """
         seeds = []
         for e1, e2 in self.superArcs:
-            # Because we did some extra work in _process_tree, we can
+            # Because we did some extra work in _merge_trees, we can
             # safely assume e1 is lower than e2
             if self.Y[e1] <= threshold <= self.Y[e2]:
                 if (e1, e2) in self.augmentedEdges:
@@ -347,96 +346,55 @@ class ContourTree(TopologicalObject):
 
         return nxTree
 
-    def _process_tree(self, thisTree: nx.DiGraph, thatTree: nx.DiGraph) -> None:
-        """A function that will process either a split or join tree
-        with reference to the other tree and store it as part of
-        this CT instance.
-        @ In, thisTree, a networkx.Graph instance representing a
-            merge tree for which we will process all of its leaf
-            nodes into this CT object
-        @ In, thatTree, a networkx.Graph instance representing the
-            opposing merge tree which will need to be updated as
-            nodes from thisTree are processed
+    def _merge_trees(self, jt: nx.DiGraph, st: nx.DiGraph) -> None:
+        """Merges the join and split trees into this contour tree's edges,
+        following Carr, Snoeyink and Axen: a leaf of either tree that is not a
+        branch in the other is an extremum of what remains, so its arc is a
+        contour tree arc. Removing it can expose new leaves in either tree, so
+        leaves are taken from both until the trees are used up.
+        @ In, jt, a networkx.DiGraph of the join tree, with every edge pointing
+            from a leaf toward the root
+        @ In, st, a networkx.DiGraph of the split tree, likewise
         @ Out, None
         """
         start = time.perf_counter()
 
-        # Get all of the leaf nodes that are not branches in the other
-        # tree
-        if len(thisTree.nodes()) > 1:
-            leaves = {
-                v
-                for v in thisTree.nodes()
-                if thisTree.in_degree(v) == 0 and thatTree.in_degree(v) < 2
-            }
-        else:
-            leaves = set()
+        def is_leaf(v: int, thisTree: nx.DiGraph, thatTree: nx.DiGraph) -> bool:
+            return thisTree.in_degree(v) == 0 and thatTree.in_degree(v) < 2
 
-        while len(leaves) > 0:
-            v = leaves.pop()
-
-            # Take the leaf and edge out of the input tree and place it
-            # on the CT
-            edges = list(thisTree.out_edges(v))
-            if len(edges) != 1:
-                warnings.warn(
-                    f"The node {v} should have a single emanating edge.\n", stacklevel=2
-                )
-            e1 = edges[0][0]
-            e2 = edges[0][1]
-            # This may be a bit beside the point, but if we want all of
-            # our edges pointing 'up,' we can verify that the edges we
-            # add have the lower vertex pointing to the upper vertex.
-            # This is useful only for nicely plotting with some graph
-            # tools (graphviz/networkx), and I guess for consistency
-            # sake.
-            if self._rank[e1] < self._rank[e2]:
-                self.edges.append((e1, e2))
+        candidates = list(jt.nodes())
+        while candidates:
+            v = candidates.pop()
+            if v not in jt or len(jt) < 2:
+                continue
+            if is_leaf(v, jt, st):
+                thisTree, thatTree = jt, st
+            elif is_leaf(v, st, jt):
+                thisTree, thatTree = st, jt
             else:
-                self.edges.append((e2, e1))
+                continue
 
-            # Removing the node will remove its constituent edges from
-            # thisTree
+            # Take the leaf and its edge out of this tree and place it on the
+            # contour tree, pointing from the lower vertex to the upper one
+            (parent,) = thisTree.successors(v)
+            if self._rank[v] < self._rank[parent]:
+                self.edges.append((v, parent))
+            else:
+                self.edges.append((parent, v))
             thisTree.remove_node(v)
 
-            # This is the root node of the other tree
-            if thatTree.out_degree(v) == 0:
-                thatTree.remove_node(v)
-            # This is a "regular" node in the other tree, suppress it
-            # there, but be sure to glue the upper and lower portions
-            # together
-            else:
-                # The other ends of the node being removed are added to
-                # "that" tree
+            # Suppress the node in the other tree, gluing the portions above
+            # and below it back together
+            below = next(iter(thatTree.predecessors(v)), None)
+            above = next(iter(thatTree.successors(v)), None)
+            if below is not None and above is not None:
+                thatTree.add_edge(below, above)
+            thatTree.remove_node(v)
 
-                if len(thatTree.in_edges(v)) > 0:
-                    startNode = next(iter(thatTree.in_edges(v)))[0]
-                else:
-                    # This means we are at the root of the other tree,
-                    # we can safely remove this node without connecting
-                    # its predecessor with its descendant
-                    startNode = None
-
-                if len(thatTree.out_edges(v)) > 0:
-                    endNode = next(iter(thatTree.out_edges(v)))[1]
-                else:
-                    # This means we are at a leaf of the other tree,
-                    # we can safely remove this node without connecting
-                    # its predecessor with its descendant
-                    endNode = None
-
-                if startNode is not None and endNode is not None:
-                    thatTree.add_edge(startNode, endNode)
-
-                thatTree.remove_node(v)
-
-            if len(thisTree.nodes()) > 1:
-                leaves = {
-                    v
-                    for v in thisTree.nodes()
-                    if thisTree.in_degree(v) == 0 and thatTree.in_degree(v) < 2
-                }
-            else:
-                leaves = set()
+            # Only these vertices lost an edge, so only they can have become
+            # leaves
+            candidates.append(parent)
+            if above is not None:
+                candidates.append(above)
 
         logger.debug("Processing Tree: %.3f s", time.perf_counter() - start)
